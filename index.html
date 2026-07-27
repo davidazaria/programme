@@ -1119,7 +1119,7 @@ function addCustomItem(slot){
   custom[name] = {k:kcal, p:prot, g:gluc, l:lip};
   S.set('customAliments', custom);
   // Add cat to list if needed
-  if(ALIMENT_CATS.indexOf('Mes aliments') < 0) ALIMENT_CATS.unshift('Mes aliments');
+  if(ALIMENT_CATS.indexOf('Mes aliments') < 0) ALIMENT_CATS.push('Mes aliments');
   // Add to current slot
   if(!ST.nutManual[slot]) ST.nutManual[slot]=[];
   ST.nutManual[slot].push({n:name, qty:100});
@@ -1953,7 +1953,7 @@ function render(t){
   });
   // Add 'Mes aliments' to cats if not there
   if(ALIMENT_CATS.indexOf('Mes aliments') < 0 && Object.keys(custom).length > 0){
-    ALIMENT_CATS.unshift('Mes aliments');
+    ALIMENT_CATS.push('Mes aliments');
   }
 })();
 
