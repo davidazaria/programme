@@ -363,8 +363,12 @@ const MEAL_SLOTS = {
 };
 
 // ─── CIBLES JOURNALIÈRES ─────────────────────────────────────────────────────
-const TARGET_PROT = 165;
-function getTargetKcal(){ return ST.isSportDay ? 2400 : 2200; }
+const TARGET_PROT = 178; // Phase recompo — 175-180g/jour
+const TARGET_GLUC_SPORT = 260; // g glucides jour de sport
+const TARGET_GLUC_REPOS = 120; // g glucides jour de repos
+const TARGET_LIP = 75;  // g lipides (stable sport/repos)
+function getTargetKcal(){ return ST.isSportDay ? 2500 : 2200; }
+function getTargetGluc(){ return ST.isSportDay ? TARGET_GLUC_SPORT : TARGET_GLUC_REPOS; }
 
 // ─── DONNÉES PROGRAMME ────────────────────────────────────────────────────────
 const WKL=["Lun. 22 juin","Lun. 29 juin","Lun. 6 juil","Lun. 13 juil","Lun. 20 juil","Lun. 27 juil","Lun. 3 août 🏖️","Lun. 10 août 🏖️","Lun. 17 août 🏖️","Lun. 24 août 🏖️"];
@@ -522,25 +526,25 @@ function calcMacros(name, qty){
 function getSlotTotals(slotId){
   const sel = ST.nutSelections[slotId] || {};
   const manual = ST.nutManual[slotId] || [];
-  let tk=0, tp=0;
+  let tk=0, tp=0, tg=0, tl=0;
   Object.entries(sel).forEach(([name, qty])=>{
     const m = calcMacros(name, qty);
-    tk += m.k; tp += m.p;
+    tk += m.k; tp += m.p; tg += m.g; tl += m.l;
   });
   manual.forEach(mi=>{
     const m = calcMacros(mi.n, mi.qty);
-    tk += m.k; tp += m.p;
+    tk += m.k; tp += m.p; tg += m.g; tl += m.l;
   });
-  return {k: Math.round(tk), p: Math.round(tp*10)/10};
+  return {k: Math.round(tk), p: Math.round(tp*10)/10, g: Math.round(tg*10)/10, l: Math.round(tl*10)/10};
 }
 
 function getDayTotals(){
-  let tk=0, tp=0;
+  let tk=0, tp=0, tg=0, tl=0;
   ['pdj','dej','gouter','snack','diner'].forEach(s=>{
     const t = getSlotTotals(s);
-    tk += t.k; tp += t.p;
+    tk += t.k; tp += t.p; tg += t.g; tl += t.l;
   });
-  return {k: Math.round(tk), p: Math.round(tp*10)/10};
+  return {k: Math.round(tk), p: Math.round(tp*10)/10, g: Math.round(tg*10)/10, l: Math.round(tl*10)/10};
 }
 
 function genReco(slotId){
@@ -610,6 +614,8 @@ function renderNut(){
   const dayT = getDayTotals();
   const kPct = Math.min((dayT.k/getTargetKcal())*100, 100);
   const pPct = Math.min((dayT.p/TARGET_PROT)*100, 100);
+  const gPct = Math.min((dayT.g/getTargetGluc())*100, 100);
+  const lPct = Math.min((dayT.l/TARGET_LIP)*100, 100);
 
   let h = ``;
 
@@ -656,8 +662,20 @@ function renderNut(){
         <div class="pb-bg" style="margin-top:5px"><div class="pb-fill" style="width:${pPct}%;background:${pPct>100?'#10B981':'#3B82F6'}"></div></div>
       </div>
     </div>
+    <div style="display:flex;gap:7px;margin-bottom:8px">
+      <div class="macbox"><div style="font-size:9px;color:#6B7280;margin-bottom:3px">Glucides</div>
+        <div style="font-size:13px;font-weight:800;color:${gPct>100?'#EF4444':'#F97316'}">${dayT.g}g<span style="font-size:10px;color:#6B7280"> / ${getTargetGluc()}</span><span style="font-size:11px;font-weight:800;margin-left:4px;color:${gPct>100?'#EF4444':gPct>=80?'#10B981':'#F97316'}">${Math.round(gPct)}%</span></div>
+        <div class="pb-bg" style="margin-top:5px"><div class="pb-fill" style="width:${gPct}%;background:${gPct>100?'#EF4444':'#F97316'}"></div></div>
+        <div style="font-size:9px;color:#4B5563;margin-top:3px">${ST.isSportDay?'Jour sport — charge glucidique':'Jour repos — glucides réduits'}</div>
+      </div>
+      <div class="macbox"><div style="font-size:9px;color:#6B7280;margin-bottom:3px">Lipides</div>
+        <div style="font-size:13px;font-weight:800;color:${lPct>100?'#EF4444':'#A78BFA'}">${dayT.l}g<span style="font-size:10px;color:#6B7280"> / ${TARGET_LIP}</span><span style="font-size:11px;font-weight:800;margin-left:4px;color:${lPct>100?'#EF4444':lPct>=80?'#10B981':'#A78BFA'}">${Math.round(lPct)}%</span></div>
+        <div class="pb-bg" style="margin-top:5px"><div class="pb-fill" style="width:${lPct}%;background:${lPct>100?'#EF4444':'#A78BFA'}"></div></div>
+        <div style="font-size:9px;color:#4B5563;margin-top:3px">Cible stable sport/repos</div>
+      </div>
+    </div>
     <div style="font-size:10px;color:#6B7280;text-align:center">
-      Reste : <b style="color:#F59E0B">${Math.max(0,getTargetKcal()-dayT.k)} kcal</b> · <b style="color:#3B82F6">${Math.max(0,TARGET_PROT-dayT.p).toFixed(0)}g prot</b>
+      Reste : <b style="color:#F59E0B">${Math.max(0,getTargetKcal()-dayT.k)} kcal</b> · <b style="color:#3B82F6">${Math.max(0,TARGET_PROT-dayT.p).toFixed(0)}g prot</b> · <b style="color:#F97316">${Math.max(0,getTargetGluc()-dayT.g).toFixed(0)}g gluc</b> · <b style="color:#A78BFA">${Math.max(0,TARGET_LIP-dayT.l).toFixed(0)}g lip</b>
     </div>
   </div>`;
 
@@ -859,7 +877,7 @@ function renderNut(){
     const dayT2 = getDayTotals();
     const kLeft = Math.max(0, getTargetKcal() - dayT2.k);
     const pLeft = Math.max(0, TARGET_PROT - dayT2.p);
-    const kTomorrow = ST.isSportDay ? 2400 : 2200;
+    const kTomorrow = getTargetKcal();
 
     h += `<div class="card" style="border-color:#8B5CF640;margin-bottom:12px">
       <div style="font-weight:800;font-size:14px;color:#C4B5FD;margin-bottom:12px">🧠 Plan nutrition 24h</div>
@@ -876,7 +894,7 @@ function renderNut(){
         </div>
       </div>
       <div style="padding:10px;background:#14141F;border-radius:9px">
-        <div style="font-size:10px;color:#C4B5FD;font-weight:700;margin-bottom:6px">Demain (${kTomorrow} kcal · 165g prot)</div>
+        <div style="font-size:10px;color:#C4B5FD;font-weight:700;margin-bottom:6px">Demain (${kTomorrow} kcal · ${TARGET_PROT}g prot)</div>
         <div style="font-size:11px;color:#D1D5DB;line-height:1.7">
           <b>Petit déj :</b> 3 œufs + skyr 150g → 50g prot<br>
           <b>Déjeuner :</b> ${kTomorrow > 2300 ? '200g poulet + riz 150g + légumes + yaourt + fruit → 60g prot' : '200g poulet + légumes + yaourt + fruit → 50g prot'}<br>
@@ -1780,7 +1798,7 @@ function renderJournal(){
   if(todayData){
     const todayDate = new Date(todayStr);
     const todayLabel = todayDate.toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
-    const kPctT = Math.min((todayData.totalK/2400)*100,100);
+    const kPctT = Math.min((todayData.totalK/getTargetKcal())*100,100);
     const pPctT = Math.min((todayData.totalP/165)*100,100);
     const kColT = todayData.totalK > 2500 ? '#EF4444' : todayData.totalK < 1800 ? '#F59E0B' : '#10B981';
     const pColT = todayData.totalP < 140 ? '#F59E0B' : '#10B981';
@@ -1794,7 +1812,7 @@ function renderJournal(){
     h += '<div style="display:flex;gap:7px;margin-bottom:8px">';
     h += '<div style="flex:1;background:#14141F;border-radius:9px;padding:10px">';
     h += '<div style="font-size:9px;color:#6B7280;margin-bottom:2px">Calories</div>';
-    h += '<div style="font-size:20px;font-weight:800;color:'+kColT+'">'+todayData.totalK+'<span style="font-size:11px;color:#6B7280"> / 2400</span></div>';
+    h += '<div style="font-size:20px;font-weight:800;color:'+kColT+'">'+todayData.totalK+'<span style="font-size:11px;color:#6B7280"> / getTargetKcal()</span></div>';
     h += '<div class="pb-bg" style="margin-top:4px"><div class="pb-fill" style="width:'+kPctT+'%;background:'+kColT+'"></div></div></div>';
     h += '<div style="flex:1;background:#14141F;border-radius:9px;padding:10px">';
     h += '<div style="font-size:9px;color:#6B7280;margin-bottom:2px">Protéines</div>';
@@ -1822,9 +1840,9 @@ function renderJournal(){
     const last7 = days.slice(0,7);
     const avgK = Math.round(last7.reduce(function(s,d){return s+d.totalK;},0)/last7.length);
     const avgP = Math.round(last7.reduce(function(s,d){return s+d.totalP;},0)/last7.length);
-    const avgKColor = avgK>2400?'#EF4444':'#10B981';
+    const avgKColor = avgK>getTargetKcal()?'#EF4444':'#10B981';
     const avgPColor = avgP<165?'#F59E0B':'#10B981';
-    const avgKTxt = avgK>2400?"⚠ au-dessus":"✓ objectif ok";
+    const avgKTxt = avgK>getTargetKcal()?"⚠ au-dessus":"✓ objectif ok";
     const avgPTxt = avgP<165?'↗ vise 165g':'✓ objectif atteint';
     h += '<div class="card" style="margin-bottom:12px">';
     h += '<div class="slbl">📊 Moyenne (' + last7.length + ' derniers jours)</div>';
@@ -1850,7 +1868,7 @@ function renderJournal(){
   days.forEach(function(day){
     const date = new Date(day.date);
     const dateStr = date.toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
-    const kPct = Math.min((day.totalK/2400)*100,100);
+    const kPct = Math.min((day.totalK/getTargetKcal())*100,100);
     const pPct = Math.min((day.totalP/165)*100,100);
     const kColor = day.totalK > 2500 ? '#EF4444' : day.totalK < 2000 ? '#F59E0B' : '#10B981';
     const pColor = day.totalP < 140 ? '#F59E0B' : '#10B981';
