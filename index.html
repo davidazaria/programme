@@ -64,6 +64,15 @@ nav a[aria-current="page"]{color:var(--accent)}
 #rest div{background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 #rest b{font-size:22px;font-variant-numeric:tabular-nums}
 #rest button{border:0;background:transparent;color:inherit;font-weight:600;text-decoration:underline;cursor:pointer;padding:6px}
+#rest .run{display:flex;align-items:center;gap:10px}
+#rest .adj{text-decoration:none;border:1px solid currentColor;border-radius:9px;padding:6px 8px;font-size:13px;opacity:.85;font-variant-numeric:tabular-nums}
+#rest .end{font-weight:700;padding:6px 0}
+#rest:not(.fin) .end,#rest.fin .run,#rest.fin .skip{display:none}
+#rest.fin>div{background:var(--accent);color:var(--accent-ink)}
+.seg.wide{display:flex}.seg.wide button{flex:1;padding:9px 6px;font-size:14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.setops{gap:2px;margin-top:-2px}
+.t4 td:not(:first-child){text-align:right;width:21%}
 .plan{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .plan li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);align-items:baseline}
 .plan .n{font-weight:600}
@@ -96,7 +105,7 @@ nav a[aria-current="page"]{color:var(--accent)}
 .feel button.on{border-color:var(--accent);background:var(--accent-soft)}
 .nextp{font-size:14px;background:var(--soft);border-radius:10px;padding:9px 11px}
 </style>
-<div id="rest" hidden><div><span>Repos <b id="restT">1:30</b></span><button type="button" data-act="skiprest">Passer</button></div></div>
+<div id="rest" hidden><div><span class="run"><button type="button" class="adj" data-act="restadj" data-d="-15" aria-label="15 secondes de moins">−15</button><span>Repos <b id="restT">1:30</b></span><button type="button" class="adj" data-act="restadj" data-d="15" aria-label="15 secondes de plus">+15</button></span><span class="end">Repos terminé. Série suivante.</span><button type="button" class="skip" data-act="skiprest">Passer</button></div></div>
 <section class="view" id="v-seance"></section>
 
 <style>
@@ -199,16 +208,17 @@ details.sess ul{margin:8px 0 0;padding:0;list-style:none;font-size:13px;color:va
   </div>
   <div class="card prose">
     <p class="eyebrow">Ton programme, en séries directes par semaine</p>
-    <h2>Deux séances ou trois</h2>
-    <table class="tbl num">
-      <tr><td></td><td>2 séances&nbsp;&nbsp;·&nbsp;&nbsp;3 séances</td></tr>
-      <tr><td>Pectoraux</td><td>8&nbsp;&nbsp;·&nbsp;&nbsp;12</td></tr>
-      <tr><td>Dos</td><td>10&nbsp;&nbsp;·&nbsp;&nbsp;15</td></tr>
-      <tr><td>Épaules</td><td>5&nbsp;&nbsp;·&nbsp;&nbsp;7 à 8</td></tr>
-      <tr><td>Biceps</td><td>6&nbsp;&nbsp;·&nbsp;&nbsp;9</td></tr>
-      <tr><td>Triceps</td><td>6&nbsp;&nbsp;·&nbsp;&nbsp;9</td></tr>
+    <h2>Trois formats, deux séances par semaine</h2>
+    <table class="tbl num t4">
+      <tr><td></td><td>30 min</td><td>45 min</td><td>60 min</td></tr>
+      <tr><td>Pectoraux</td><td>6</td><td>8</td><td>10</td></tr>
+      <tr><td>Dos</td><td>8</td><td>10</td><td>14</td></tr>
+      <tr><td>Épaules</td><td>4</td><td>5</td><td>12</td></tr>
+      <tr><td>Biceps</td><td>4</td><td>6</td><td>8</td></tr>
+      <tr><td>Triceps</td><td>4</td><td>6</td><td>8</td></tr>
     </table>
-    <p>À deux séances, les pectoraux restent sous le seuil de 10. À trois, pectoraux et dos le dépassent. Épaules et bras travaillent aussi sur chaque développé et chaque tirage, ce que ce décompte ne montre pas. Si la masse est ton seul objectif, la troisième séance est ce qui change le plus le résultat.</p>
+    <p>Chiffres pour une séance A et une séance B dans la semaine. Avec une troisième séance, multiplie par 1,5. Épaules et bras travaillent aussi sur chaque développé et chaque tirage, ce que ce décompte ne montre pas.</p>
+    <p>Le format 30 minutes reste sous le seuil de 10 partout : garde-le pour les jours où l'alternative serait de sauter la séance. Deux séances de 60 minutes amènent pectoraux, dos et épaules à 10 ou plus. Trois séances de 45 minutes font aussi bien pour les pectoraux et le dos.</p>
   </div>
   <div class="card prose">
     <p class="eyebrow">À relativiser</p>
@@ -345,14 +355,46 @@ var SEANCES = {
   A:{titre:'Séance A', sous:'pectoraux en premier', exos:['presse','pecs','rowing','epaules','pulldown','biceps','triceps']},
   B:{titre:'Séance B', sous:'dos en premier', exos:['legcurl','highrow','incline','lowrow','laterales','triceps2','biceps2']}
 };
+var FORMATS = {
+  A:{30:[['presse',1],['pecs',3],['rowing',2],['epaules',2],['pulldown',2],['biceps',2],['triceps',2]],
+     45:[['presse',2],['pecs',4],['rowing',3],['epaules',2],['pulldown',2],['biceps',3],['triceps',3]],
+     60:[['presse',2],['pecs',5],['rowing',4],['epaules',3],['pulldown',3],['laterales',3],['biceps',4],['triceps',4]]},
+  B:{30:[['legcurl',1],['highrow',2],['incline',3],['lowrow',2],['laterales',2],['triceps2',2],['biceps2',2]],
+     45:[['legcurl',2],['highrow',3],['incline',4],['lowrow',2],['laterales',3],['triceps2',3],['biceps2',3]],
+     60:[['legcurl',2],['highrow',4],['incline',5],['lowrow',3],['epaules',2],['laterales',4],['triceps2',4],['biceps2',4]]}
+};
 var GROUPES = [['pecs','Pectoraux',10],['dos','Dos',10],['epaules','Épaules',10],['biceps','Biceps',10],['triceps','Triceps',10],['jambes','Jambes',2]];
 
 function round25(x){ return Math.round(x*4)/4; }
-function cfgOf(exId, v, custom){
-  var e = EXOS[exId], b = e[v], c = (custom && custom[exId] && custom[exId][v]) || {};
+function exoDef(exId, extra){
+  if (EXOS[exId]) return EXOS[exId];
+  var x = extra && extra[exId]; if (!x) return null;
+  var b = {nom:x.nom, detail:'Exercice ajouté', unit:x.unit || 'kg', step:(x.step > 0 ? x.step : 2.5), start:(x.start > 0 ? x.start : 10)};
+  return {groupe:x.groupe || 'autre', muscle:x.muscle || 'Autre', type:'iso', sets:3, lo:8, hi:12, reps0:10, m:b, h:b, perso:true,
+    cue:'Exercice ajouté par toi. Même règle que les autres : mouvement complet, 1 à 3 répétitions de marge en fin de série.'};
+}
+function cfgOf(exId, v, custom, extra){
+  var e = exoDef(exId, extra); if (!e) return null;
+  var b = e[v] || e.m, c = (custom && custom[exId] && custom[exId][v]) || {};
   return {id:exId, v:v, nom:b.nom, detail:(c.detail || b.detail), unit:b.unit,
     step:(c.step > 0 ? c.step : b.step), start:(c.start > 0 ? c.start : b.start),
-    sets:e.sets, lo:e.lo, hi:e.hi, reps0:e.reps0, type:e.type, muscle:e.muscle, groupe:e.groupe, cue:e.cue};
+    sets:e.sets, lo:e.lo, hi:e.hi, reps0:e.reps0, type:e.type, muscle:e.muscle, groupe:e.groupe, cue:e.cue, perso:!!e.perso};
+}
+function planFor(type, duree, added, extra){
+  var f = FORMATS[type] || FORMATS.A, base = (f[duree] || f[45]).map(function(x){ return [x[0], x[1]]; }), seen = {};
+  base.forEach(function(x){ seen[x[0]] = 1; });
+  (added || []).forEach(function(id){ var e = exoDef(id, extra); if (e && !seen[id]){ seen[id] = 1; base.push([id, e.sets]); } });
+  return base;
+}
+function paceOf(sessions){
+  var v = [];
+  sessions.slice().sort(function(a, b){ return a.start - b.start; }).forEach(function(s){
+    var n = 0; (s.items || []).forEach(function(it){ n += it.sets ? it.sets.length : 0; });
+    if (n >= 8 && s.end > s.start) v.push((s.end - s.start)/1000/n);
+  });
+  if (v.length < 2) return null; /* la première séance, où l'on découvre les machines, ne compte pas seule */
+  v = v.slice(-5).sort(function(a, b){ return a - b; });
+  return Math.max(60, Math.min(300, v[Math.floor((v.length - 1)/2)]));
 }
 function planNext(cfg, hist){
   var n = cfg.sets;
@@ -398,11 +440,11 @@ function nextType(sessions){
   var last = sessions.slice().sort(function(a, b){ return a.start - b.start; })[sessions.length-1];
   return last.type === 'A' ? 'B' : 'A';
 }
-function weeklySets(sessions, now){
+function weeklySets(sessions, now, extra){
   var out = {}, from = now - 7*864e5;
   sessions.forEach(function(s){
     if (s.start < from || s.start > now) return;
-    (s.items || []).forEach(function(it){ var g = EXOS[it.ex] && EXOS[it.ex].groupe; if (g) out[g] = (out[g] || 0) + (it.sets ? it.sets.length : 0); });
+    (s.items || []).forEach(function(it){ var e = exoDef(it.ex, extra), g = e && e.groupe; if (g) out[g] = (out[g] || 0) + (it.sets ? it.sets.length : 0); });
   });
   return out;
 }
@@ -464,10 +506,10 @@ var TIMELINES = {
     ['7h30','11 h après','Petit-déjeuner du lendemain','Protéiné lui aussi. La construction du muscle continue le lendemain.','L ou P']]}
 };
 
-var S = {settings:{poids:null, moment:'soir', reposPoly:90, reposIso:60, custom:{}, variants:{}, deleted:[], updatedAt:0},
+var S = {settings:{poids:null, moment:'soir', duree:45, reposPoly:90, reposIso:60, reposBras:30, son:true, custom:{}, extra:{}, added:{A:[], B:[]}, variants:{}, deleted:[], updatedAt:0},
          sessions:[], weights:{list:[], updatedAt:0}, current:null, currentAt:0};
-var ui = {swap:null, light:false, chartEx:null, restEnd:0, modalYes:null};
-var db = null, dbReady = false, wq = {};
+var ui = {swap:null, chartEx:null, restEnd:0, restFin:0, restKind:'poly', modalYes:null, addOpen:false, tab:'seance', ac:null, beep:[], dbBusy:false, tries:0, sync:'local'};
+var db = null, dbRead = {}, wq = {};
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -475,6 +517,15 @@ function fmt(x){ return String(Math.round(x*100)/100).replace('.', ','); }
 function fdate(t){ try { return new Date(t).toLocaleDateString('fr-FR', {weekday:'short', day:'numeric', month:'short'}); } catch(e){ return ''; } }
 function uid(){ return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function num(v){ return parseFloat(String(v).replace(',', '.')); }
+function norm(){
+  var st = S.settings;
+  if (!st.custom) st.custom = {}; if (!st.extra) st.extra = {}; if (!st.variants) st.variants = {}; if (!Array.isArray(st.deleted)) st.deleted = [];
+  if (!st.added) st.added = {}; if (!Array.isArray(st.added.A)) st.added.A = []; if (!Array.isArray(st.added.B)) st.added.B = [];
+  if ([30, 45, 60].indexOf(st.duree) < 0) st.duree = 45;
+  if (!(st.reposPoly >= 15)) st.reposPoly = 90; if (!(st.reposIso >= 15)) st.reposIso = 60; if (!(st.reposBras >= 15)) st.reposBras = 30;
+  if (st.son !== false) st.son = true;
+}
 
 /* ---------- stockage ---------- */
 function loadLocal(){
@@ -486,15 +537,26 @@ function loadLocal(){
     if (d.weights && Array.isArray(d.weights.list)) S.weights = d.weights;
     S.current = d.current || null; S.currentAt = d.currentAt || 0;
   } catch(e){}
+  norm();
 }
 function saveLocal(){ try { window.localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 function setSync(mode){
   var el = $('sync'), t = {ok:'Synchronisé', wait:'Connexion…', late:'Connexion lente', local:'Sur cet appareil', err:'Non synchronisé'}[mode];
   el.className = 'sync ' + (mode === 'ok' ? 'ok' : (mode === 'err' || mode === 'late' ? 'err' : ''));
   $('syncTxt').textContent = t; ui.sync = mode;
+  var m = $('syncMsg'); if (m) m.textContent = syncTxt();
 }
+function syncTxt(){
+  return {ok:'Tes données sont enregistrées dans ton espace Claude et suivent ton compte d’un appareil à l’autre.',
+    local:'Tes données sont enregistrées sur cet appareil seulement. Garde une copie de temps en temps.',
+    err:'Le stockage de ton compte ne répond pas. Tes données restent sur cet appareil et repartiront au prochain essai.',
+    wait:'Connexion en cours.', late:'La connexion tarde. Tes données restent sur cet appareil en attendant.'}[ui.sync || 'local'];
+}
+/* Une séance = un document à identifiant unique : son envoi ne dépend d'aucune lecture.
+   Les documents etat/… sont partagés entre appareils : on n'écrit qu'après avoir lu. */
 function put(path, data){
-  if (!db || !dbReady) return;
+  if (!db) return;
+  if (path.indexOf('etat/') === 0 && !dbRead[path]) return;
   var q = wq[path] || (wq[path] = {busy:false, next:undefined, retried:false});
   if (q.busy){ q.next = {d:data}; return; }
   q.busy = true;
@@ -516,44 +578,61 @@ function saveCurrent(){
 }
 function saveSession(s){ s.updatedAt = Date.now(); saveLocal(); put('seances/' + s.id, s); }
 
-function initDb(){
+function initDb(manual){
   if (!(window.claude && typeof window.claude.use === 'function')){ setSync('local'); return; }
-  setSync('wait');
-  var slow = setTimeout(function(){ if (!dbReady) setSync('late'); }, 10000);
-  window.claude.use('db').then(function(ns){
-    if (!ns){ clearTimeout(slow); setSync('local'); return; }
+  if (ui.dbBusy) return;
+  ui.dbBusy = true; if (!db || manual) setSync('wait');
+  var first = !db;
+  var slow = setTimeout(function(){ if (ui.dbBusy) setSync('late'); }, 10000);
+  var fin = function(mode){ clearTimeout(slow); ui.dbBusy = false; setSync(mode); };
+  (db ? Promise.resolve(db) : window.claude.use('db')).then(function(ns){
+    if (!ns){ fin('local'); return; }
     db = ns;
-    return Promise.all([db.collection('seances').get(), db.doc('etat/reglages').get(), db.doc('etat/poids').get(), db.doc('etat/encours').get()]).then(function(r){
-      clearTimeout(slow);
+    var fails = 0;
+    var safe = function(f){ var p; try { p = f(); } catch(e){ fails++; return Promise.resolve(null); } return p.then(function(v){ return v; }, function(){ fails++; return null; }); };
+    return Promise.all([
+      safe(function(){ return db.collection('seances').get(); }), safe(function(){ return db.doc('etat/reglages').get(); }),
+      safe(function(){ return db.doc('etat/poids').get(); }), safe(function(){ return db.doc('etat/encours').get(); })
+    ]).then(function(r){
       var todo = [];
-      /* réglages : le plus récent gagne */
-      var rs = r[1].exists ? r[1].data() : null;
-      if (rs && (rs.updatedAt || 0) >= (S.settings.updatedAt || 0)) S.settings = Object.assign(S.settings, clone(rs));
-      else if (S.settings.updatedAt > 0 && (rs || !r[1].metadata.fromCache)) todo.push(['etat/reglages', S.settings]);
-      /* séances : union, la suppression l'emporte */
-      var srv = r[0].docs.map(function(d){ return clone(d.data()); }).filter(function(s){ return s && s.id; });
-      var m = mergeById(S.sessions, srv, S.settings.deleted);
-      S.sessions = m.list;
-      m.push.forEach(function(id){ var s = S.sessions.filter(function(x){ return x.id === id; })[0]; if (s) todo.push(['seances/' + id, s]); });
-      m.del.forEach(function(id){ todo.push(['seances/' + id, null]); });
-      /* pesées */
-      var ws = r[2].exists ? r[2].data() : null;
-      if (ws && (ws.updatedAt || 0) >= (S.weights.updatedAt || 0)) S.weights = clone(ws);
-      else if (S.weights.updatedAt > 0 && (ws || !r[2].metadata.fromCache)) todo.push(['etat/poids', S.weights]);
-      /* séance en cours */
-      var cs = r[3].exists ? r[3].data() : null;
-      if (cs && (cs.updatedAt || 0) > (S.currentAt || 0)){ S.current = cs.s ? clone(cs.s) : null; S.currentAt = cs.updatedAt; }
-      else if (S.currentAt > 0 && (cs || !r[3].metadata.fromCache)) todo.push(['etat/encours', {s:S.current, updatedAt:S.currentAt}]);
-      dbReady = true; setSync('ok'); saveLocal();
+      if (r[1]){ /* réglages : le plus récent gagne */
+        dbRead['etat/reglages'] = true;
+        var rs = r[1].exists ? r[1].data() : null;
+        if (rs && (rs.updatedAt || 0) >= (S.settings.updatedAt || 0)){ S.settings = Object.assign(S.settings, clone(rs)); norm(); }
+        else if (S.settings.updatedAt > 0 && (rs || !r[1].metadata.fromCache)) todo.push(['etat/reglages', S.settings]);
+      }
+      if (r[0]){ /* séances : union, la suppression l'emporte */
+        var srv = r[0].docs.map(function(d){ return clone(d.data()); }).filter(function(s){ return s && s.id; });
+        var m = mergeById(S.sessions, srv, S.settings.deleted);
+        S.sessions = m.list;
+        m.push.forEach(function(id){ var s = S.sessions.filter(function(x){ return x.id === id; })[0]; if (s) todo.push(['seances/' + id, s]); });
+        m.del.forEach(function(id){ todo.push(['seances/' + id, null]); });
+      } else S.sessions.forEach(function(s){ todo.push(['seances/' + s.id, s]); });
+      if (r[2]){
+        dbRead['etat/poids'] = true;
+        var ws = r[2].exists ? r[2].data() : null;
+        if (ws && (ws.updatedAt || 0) >= (S.weights.updatedAt || 0)) S.weights = clone(ws);
+        else if (S.weights.updatedAt > 0 && (ws || !r[2].metadata.fromCache)) todo.push(['etat/poids', S.weights]);
+      }
+      if (r[3]){
+        dbRead['etat/encours'] = true;
+        var cs = r[3].exists ? r[3].data() : null;
+        if (cs && (cs.updatedAt || 0) > (S.currentAt || 0)){ if (first || !S.current){ S.current = cs.s ? clone(cs.s) : null; S.currentAt = cs.updatedAt; } }
+        else if (S.currentAt > 0 && (cs || !r[3].metadata.fromCache)) todo.push(['etat/encours', {s:S.current, updatedAt:S.currentAt}]);
+      }
+      saveLocal(); fin(fails ? 'err' : 'ok');
       todo.forEach(function(t){ put(t[0], t[1]); });
-      renderAll();
+      renderAll(true);
+      if (fails && ui.tries < 3){ ui.tries++; setTimeout(function(){ initDb(false); }, 30000); }
     });
-  }).catch(function(){ clearTimeout(slow); setSync(db ? 'err' : 'local'); });
+  }).catch(function(){ fin(db ? 'err' : 'local'); });
 }
 
 /* ---------- séance ---------- */
-function cfg(exId, v){ return cfgOf(exId, v, S.settings.custom); }
-function variantOf(exId){ return S.settings.variants[exId] === 'h' ? 'h' : 'm'; }
+function cfg(exId, v, n){ var c = cfgOf(exId, v, S.settings.custom, S.settings.extra); if (c && n) c.sets = n; return c; }
+function variantOf(exId){ return (EXOS[exId] && S.settings.variants[exId] === 'h') ? 'h' : 'm'; }
+function planList(type){ return planFor(type, S.settings.duree, S.settings.added[type], S.settings.extra); }
+function isArm(c){ return c.groupe === 'biceps' || c.groupe === 'triceps'; }
 function targetTxt(plan, nSets){
   var t = plan.targets.slice(0, nSets);
   if (plan.change === 'up') return nSets + ' × ' + t[0] + ' à ' + Math.min(t[0] + 2, 99);
@@ -561,57 +640,82 @@ function targetTxt(plan, nSets){
   return same ? (nSets + ' × ' + t[0]) : t.join(' / ');
 }
 function chip(change){ return change === 'up' ? '<span class="chip up">monte</span>' : change === 'down' ? '<span class="chip down">baisse</span>' : change === 'start' ? '<span class="chip">départ</span>' : ''; }
-function nSetsFor(c, light){ return (light && c.sets >= 3) ? c.sets - 1 : c.sets; }
-function estMin(type, light){
-  var poly = 0, iso = 0;
-  SEANCES[type].exos.forEach(function(id){ var c = cfg(id, 'm'), n = nSetsFor(c, light); if (c.groupe === 'biceps' || c.groupe === 'triceps') iso += n; else poly += n; });
-  return Math.round((poly*(40 + S.settings.reposPoly) + iso*(40 + S.settings.reposIso/2))/60 + 5);
+function estMin(list){
+  var p = paceOf(S.sessions), total = 0, sec = 0;
+  list.forEach(function(x){ var c = cfg(x[0], 'm'); if (!c) return; total += x[1]; sec += x[1]*(40 + (isArm(c) ? S.settings.reposBras : S.settings.reposPoly)); });
+  return p ? {min:Math.round(total*p/60), real:true} : {min:Math.round(sec/60 + 5), real:false};
 }
 function renderSeance(){
   var el = $('v-seance');
   if (S.current){ el.innerHTML = renderCurrent(); return; }
-  var type = ui.swap || nextType(S.sessions), se = SEANCES[type], other = type === 'A' ? 'B' : 'A', total = 0;
-  var rows = se.exos.map(function(id){
-    var v = variantOf(id), c = cfg(id, v), p = planNext(c, histFor(S.sessions, id, v)), n = nSetsFor(c, ui.light); total += n;
+  var type = ui.swap || nextType(S.sessions), se = SEANCES[type], other = type === 'A' ? 'B' : 'A', list = planList(type), total = 0, d = S.settings.duree;
+  var rows = list.map(function(x){
+    var id = x[0], n = x[1], v = variantOf(id), c = cfg(id, v, n); if (!c) return '';
+    var p = planNext(c, histFor(S.sessions, id, v)); total += n;
     return '<li><span><span class="n">' + esc(c.nom) + '</span><br><span class="small muted">' + esc(c.muscle) + '</span>' + chip(p.change) + '</span><span class="t">' + targetTxt(p, n) + '<br><span class="muted">' + fmt(p.load) + ' ' + esc(c.unit) + '</span></span></li>';
   }).join('');
+  var est = estMin(list);
+  var seg = '<div class="seg wide" role="group" aria-label="Durée de la séance">' + [30, 45, 60].map(function(k){ return '<button type="button" data-act="duree" data-d="' + k + '" class="' + (d === k ? 'on' : '') + '">' + k + ' min</button>'; }).join('') + '</div>';
+  var note = {30:'Version courte : les mêmes exercices avec moins de séries, mêmes charges. Pour les jours serrés.', 45:'Version de base.', 60:'Version longue : plus de séries partout et un exercice d’épaules en plus. C’est celle qui construit le plus.'}[d];
   var last = S.sessions.slice().sort(function(a, b){ return b.start - a.start; })[0];
   var week = S.sessions.filter(function(s){ return Date.now() - s.start < 7*864e5; }).length;
   el.innerHTML =
-    '<section class="card"><p class="eyebrow">Prochaine séance</p><h2>' + se.titre + ' <span class="muted" style="font-weight:400;font-size:16px">' + se.sous + '</span></h2>' +
-    '<p class="small muted num">' + se.exos.length + ' exercices · ' + total + ' séries · environ ' + estMin(type, ui.light) + ' min</p>' +
+    '<section class="card"><p class="eyebrow">Prochaine séance</p><h2>' + se.titre + ' <span class="muted" style="font-weight:400;font-size:16px">' + se.sous + '</span></h2>' + seg +
+    '<p class="small muted num">' + list.length + ' exercices · ' + total + ' séries · environ ' + est.min + ' min' + (est.real ? ' à ton rythme' : '') + '</p><p class="small muted">' + note + '</p>' +
+    ((est.real && est.min > d*1.15) ? '<p class="small" style="color:var(--warn)">À ton rythme actuel, ce format dépasse ' + d + ' minutes. Le premier levier est le repos entre les séries.</p>' : '') +
     '<ol class="plan">' + rows + '</ol>' +
-    '<label class="check"><input type="checkbox" id="light"' + (ui.light ? ' checked' : '') + '><span>Séance courte : une série de moins sur les exercices à 3 ou 4 séries, mêmes charges.</span></label>' +
-    '<button type="button" class="btn primary" data-act="start" data-type="' + type + '">Commencer la séance ' + type + '</button>' +
+    '<button type="button" class="btn primary" data-act="start" data-type="' + type + '">Commencer la séance ' + type + ' · ' + d + ' min</button>' +
     '<button type="button" class="btn ghost" data-act="swap" data-type="' + other + '">Faire la séance ' + other + ' à la place</button></section>' +
     '<section class="card"><p class="eyebrow">Rythme</p><p>A et B en alternance, avec au moins un jour entre deux séances. À trois séances par semaine : A, B, A, puis B, A, B la semaine suivante.</p>' +
-    '<p class="small muted">' + (last ? 'Dernière séance : ' + last.type + ', ' + fdate(last.start) + '. ' : 'Aucune séance enregistrée pour l’instant. ') + week + ' séance' + (week > 1 ? 's' : '') + ' sur les 7 derniers jours.</p>' +
+    '<p class="small muted">' + (last ? 'Dernière séance : ' + esc(last.type) + ', ' + fdate(last.start) + '. ' : 'Aucune séance enregistrée pour l’instant. ') + week + ' séance' + (week > 1 ? 's' : '') + ' sur les 7 derniers jours.</p>' +
     (S.sessions.length ? '' : '<p class="small muted">Première semaine : les charges affichées sont des estimations. Ajuste-les, note ton ressenti après chaque exercice, et l’appli recale tout pour la séance suivante.</p>') + '</section>';
 }
-function startSession(type){
-  var s = {id:uid(), type:type, start:Date.now(), light:!!ui.light, items:[]};
-  SEANCES[type].exos.forEach(function(id){ s.items.push(buildItem(id, variantOf(id), s.light)); });
-  S.current = s; ui.swap = null; saveCurrent(); renderSeance(); $('main').scrollTop = 0;
+function buildItem(id, v, n, added){
+  var c = cfg(id, v, n); if (!c) return null;
+  var p = planNext(c, histFor(S.sessions, id, v));
+  return {ex:id, v:v, n:n, load:p.load, target:p.targets.slice(0, n), change:p.change,
+    sets:p.targets.slice(0, n).map(function(t){ return {reps:t, done:false}; }), feel:null, added:!!added};
 }
-function buildItem(id, v, light){
-  var c = cfg(id, v), p = planNext(c, histFor(S.sessions, id, v)), n = nSetsFor(c, light);
-  return {ex:id, v:v, load:p.load, target:p.targets.slice(0, n), change:p.change,
-    sets:p.targets.slice(0, n).map(function(t){ return {reps:t, done:false}; }), feel:null};
+function startSession(type){
+  var s = {id:uid(), type:type, start:Date.now(), duree:S.settings.duree, items:[]};
+  planList(type).forEach(function(x){ var it = buildItem(x[0], variantOf(x[0]), x[1], false); if (it) s.items.push(it); });
+  S.current = s; ui.swap = null; ui.addOpen = false; saveCurrent(); renderSeance(); $('main').scrollTop = 0;
 }
 function stepper(act, i, k, val, label){
   var d = ' data-i="' + i + '"' + (k == null ? '' : ' data-k="' + k + '"');
   return '<span class="step"><button type="button" aria-label="Moins" data-act="' + act + '" data-d="-1"' + d + '>−</button><output aria-label="' + label + '">' + val + '</output><button type="button" aria-label="Plus" data-act="' + act + '" data-d="1"' + d + '>+</button></span>';
 }
+function addPanel(){
+  var s = S.current, inS = {}; s.items.forEach(function(it){ inS[it.ex] = 1; });
+  var ids = Object.keys(EXOS).concat(Object.keys(S.settings.extra)).filter(function(id){ return !inS[id]; });
+  var opts = ids.map(function(id){ var c = cfg(id, 'm'); return c ? '<option value="' + esc(id) + '">' + esc(c.nom) + ' · ' + esc(c.muscle) + '</option>' : ''; }).join('');
+  var grp = [['pecs','Pectoraux'],['dos','Dos'],['epaules','Épaules'],['biceps','Biceps'],['triceps','Triceps'],['jambes','Jambes'],['autre','Abdos ou autre']];
+  return '<section class="card" id="addPanel"><p class="eyebrow">Ajouter un exercice</p>' +
+    '<label class="check"><input type="checkbox" id="addKeep"><span>Le garder dans toutes les séances ' + esc(s.type) + ' à venir.</span></label>' +
+    (opts ? '<label class="field">Dans le catalogue<select id="addSel">' + opts + '</select></label><button type="button" class="btn primary" data-act="addcat">Ajouter à la séance</button>' : '') +
+    '<h3>Ou crée le tien</h3><label class="field">Nom de l’exercice<input type="text" id="newNom" maxlength="40" placeholder="Par exemple : Butterfly"></label>' +
+    '<div class="g2"><label class="field">Muscle<select id="newGrp">' + grp.map(function(g){ return '<option value="' + g[0] + '">' + g[1] + '</option>'; }).join('') + '</select></label>' +
+    '<label class="field">Unité<select id="newUnit"><option>kg</option><option>kg par côté</option><option>kg par haltère</option></select></label></div>' +
+    '<div class="g2"><label class="field">Charge de départ, kg<input type="number" inputmode="decimal" id="newStart" min="0.5" max="400" step="0.5" value="10"></label>' +
+    '<label class="field">Palier, kg<input type="number" inputmode="decimal" id="newStep" min="0.25" max="20" step="0.25" value="2.5"></label></div>' +
+    '<button type="button" class="btn" data-act="addnew">Créer et ajouter</button>' +
+    '<button type="button" class="btn ghost" data-act="addclose">Fermer</button></section>';
+}
 function renderCurrent(){
-  var s = S.current, se = SEANCES[s.type], doneSets = 0, allSets = 0;
+  var s = S.current, se = SEANCES[s.type] || {titre:'Séance'}, doneSets = 0, allSets = 0;
   var cards = s.items.map(function(it, i){
-    var c = cfg(it.ex, it.v), hist = histFor(S.sessions, it.ex, it.v), last = hist[hist.length-1];
+    var c = cfg(it.ex, it.v, it.n || it.sets.length); if (!c) return '';
+    var hist = histFor(S.sessions, it.ex, it.v), last = hist[hist.length-1];
     var nd = it.sets.filter(function(x){ return x.done; }).length, complete = nd === it.sets.length;
     doneSets += nd; allSets += it.sets.length;
     var sets = it.sets.map(function(x, k){
       if (x.done) return '<li class="d"><span class="k" aria-label="Série ' + (k+1) + '">' + (k+1) + '</span><span class="res">' + fmt(x.load) + ' kg × ' + x.reps + '</span><button type="button" class="undo" data-act="undo" data-i="' + i + '" data-k="' + k + '" aria-label="Annuler la série ' + (k+1) + '">✓ fait</button></li>';
       return '<li><span class="k" aria-label="Série ' + (k+1) + '">' + (k+1) + '</span>' + stepper('reps', i, k, x.reps, 'Répétitions') + '<span class="unit">rép.</span><button type="button" class="btn primary ok" data-act="ok" data-i="' + i + '" data-k="' + k + '">Valider</button></li>';
     }).join('');
+    var canDel = it.sets.length > 1 && !it.sets[it.sets.length-1].done;
+    var ops = '<div class="row setops">' + (it.sets.length < 10 ? '<button type="button" class="btn ghost small" data-act="addset" data-i="' + i + '">+ Ajouter une série</button>' : '') +
+      (canDel ? '<button type="button" class="btn ghost small" data-act="delset" data-i="' + i + '">− Retirer la dernière</button>' : '') +
+      (!nd ? '<button type="button" class="btn ghost danger small" data-act="rmitem" data-i="' + i + '">Retirer l’exercice</button>' : '') + '</div>';
     var feel = '';
     if (complete){
       var opts = [['facile','Facile','4 de marge ou plus'],['bien','Bien','1 à 3 de marge'],['dur','Dur','à fond ou raté']];
@@ -622,17 +726,26 @@ function renderCurrent(){
         feel += '<p class="nextp"><b>La prochaine fois : ' + fmt(np.load) + ' ' + esc(c.unit) + ', ' + targetTxt(np, c.sets) + '.</b> ' + esc(np.note) + '</p>';
       } else feel += '<p class="small muted">Combien de répétitions te restait-il en réserve sur la dernière série ?</p>';
     }
+    var seg = c.perso ? '' : '<div class="seg" role="group" aria-label="Matériel"><button type="button" data-act="variant" data-i="' + i + '" data-v="m" class="' + (it.v === 'm' ? 'on' : '') + '"' + (nd ? ' disabled' : '') + '>Machine</button><button type="button" data-act="variant" data-i="' + i + '" data-v="h" class="' + (it.v === 'h' ? 'on' : '') + '"' + (nd ? ' disabled' : '') + '>Haltères</button></div>';
     return '<article class="card ex' + (complete && it.feel ? ' done' : '') + '">' +
-      '<header><div><p class="muscle">' + esc(c.muscle) + '</p><h3>' + esc(c.nom) + '</h3><p class="small muted">' + esc(c.detail) + '</p></div>' +
-      '<div class="seg" role="group" aria-label="Matériel"><button type="button" data-act="variant" data-i="' + i + '" data-v="m" class="' + (it.v === 'm' ? 'on' : '') + '"' + (nd ? ' disabled' : '') + '>Machine</button><button type="button" data-act="variant" data-i="' + i + '" data-v="h" class="' + (it.v === 'h' ? 'on' : '') + '"' + (nd ? ' disabled' : '') + '>Haltères</button></div></header>' +
+      '<header><div><p class="muscle">' + esc(c.muscle) + '</p><h3>' + esc(c.nom) + '</h3><p class="small muted">' + esc(c.detail) + '</p></div>' + seg + '</header>' +
       '<p class="small muted num">Objectif : ' + targetTxt({targets:it.target, change:it.change}, it.sets.length) + (last ? ' · La dernière fois : ' + fmt(last.load) + ' kg × ' + last.reps.join(', ') : ' · Première fois : charge estimée, ajuste-la') + '</p>' +
       (complete ? '' : '<div class="loadrow"><span class="small muted">Charge</span>' + stepper('load', i, null, fmt(it.load), 'Charge') + '<span class="small muted">' + esc(c.unit) + '</span></div>') +
-      '<ul class="sets">' + sets + '</ul>' + feel + (complete ? '' : '<p class="cue">' + esc(c.cue) + '</p>') + '</article>';
+      '<ul class="sets">' + sets + '</ul>' + ops + feel + (complete ? '' : '<p class="cue">' + esc(c.cue) + '</p>') + '</article>';
   }).join('');
-  return '<section class="card"><p class="eyebrow">En cours' + (s.light ? ' · séance courte' : '') + '</p><h2>' + se.titre + '</h2><p class="small muted num"><span id="elapsed">' + elapsedTxt() + '</span> · ' + doneSets + ' séries sur ' + allSets + '</p></section>' + cards +
+  return '<section class="card"><p class="eyebrow">En cours' + (s.duree ? ' · format ' + s.duree + ' min' : '') + '</p><h2>' + se.titre + '</h2><p class="small muted num"><span id="elapsed">' + elapsedTxt() + '</span> · ' + doneSets + ' séries sur ' + allSets + '</p></section>' + cards +
+    (ui.addOpen ? addPanel() : '<button type="button" class="btn" data-act="addopen">+ Ajouter un exercice</button>') +
     '<button type="button" class="btn primary" data-act="finish">Terminer et enregistrer</button><button type="button" class="btn ghost danger" data-act="abandon">Abandonner cette séance</button>';
 }
 function elapsedTxt(){ if (!S.current) return ''; var m = Math.floor((Date.now() - S.current.start)/60000); return m + ' min'; }
+function addItem(id, keep){
+  var s = S.current, c = cfg(id, 'm'); if (!s || !c) return;
+  if (s.items.some(function(it){ return it.ex === id; })) return;
+  var it = buildItem(id, variantOf(id), c.sets, true); if (!it) return;
+  s.items.push(it);
+  if (keep && SEANCES[s.type]){ var a = S.settings.added[s.type]; if (a.indexOf(id) < 0) a.push(id); }
+  ui.addOpen = false; saveSettings(); saveCurrent(); renderSeance();
+}
 function finishSession(){
   var s = S.current; if (!s) return;
   var items = [];
@@ -640,31 +753,57 @@ function finishSession(){
     var done = it.sets.filter(function(x){ return x.done; });
     if (done.length) items.push({ex:it.ex, v:it.v, target:it.target, feel:it.feel || 'bien', sets:done.map(function(x){ return {load:x.load, reps:x.reps}; })});
   });
+  ui.addOpen = false;
   if (!items.length){ S.current = null; saveCurrent(); stopRest(); renderSeance(); return; }
-  var rec = {id:s.id, type:s.type, start:s.start, end:Date.now(), light:s.light, items:items};
+  var rec = {id:s.id, type:s.type, start:s.start, end:Date.now(), duree:s.duree || null, items:items};
   S.sessions.push(rec); S.current = null; stopRest();
   saveSession(rec); saveCurrent(); renderAll(); $('main').scrollTop = 0;
 }
 
-/* ---------- repos ---------- */
-function startRest(sec){ ui.restEnd = Date.now() + sec*1000; $('rest').hidden = false; tick(); }
-function stopRest(){ ui.restEnd = 0; $('rest').hidden = true; }
+/* ---------- repos et alarme ---------- */
+function ensureAudio(){
+  try {
+    if (!ui.ac){ var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ui.ac = new AC(); }
+    if (ui.ac.state === 'suspended') ui.ac.resume();
+    return ui.ac;
+  } catch(e){ return null; }
+}
+function cancelBeep(){ (ui.beep || []).forEach(function(o){ try { o.stop(0); } catch(e){} try { o.disconnect(); } catch(e){} }); ui.beep = []; }
+/* Le son est programmé à l'avance, pendant le clic, sur l'horloge audio : c'est le seul moment où le navigateur l'autorise. */
+function scheduleBeep(sec){
+  cancelBeep(); if (!S.settings.son) return;
+  var ac = ensureAudio(); if (!ac) return;
+  try {
+    var t0 = ac.currentTime + Math.max(0.05, sec);
+    [0, 0.32, 0.64].forEach(function(d, i){
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = i === 2 ? 1320 : 990;
+      g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.6, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + (i === 2 ? 0.5 : 0.26));
+      o.connect(g); g.connect(ac.destination); o.start(t0 + d); o.stop(t0 + d + (i === 2 ? 0.55 : 0.3)); ui.beep.push(o);
+    });
+  } catch(e){}
+}
+function restBar(){ var on = (ui.restEnd || ui.restFin) && ui.tab === 'seance'; $('rest').hidden = !on; $('rest').className = ui.restFin ? 'fin' : ''; }
+function startRest(sec, kind){ ui.restEnd = Date.now() + sec*1000; ui.restFin = 0; ui.restKind = kind; scheduleBeep(sec); restBar(); tick(); }
+function stopRest(){ ui.restEnd = 0; ui.restFin = 0; cancelBeep(); restBar(); }
 function tick(){
+  var now = Date.now();
   if (ui.restEnd){
-    var left = Math.ceil((ui.restEnd - Date.now())/1000);
-    if (left <= 0) stopRest(); else $('restT').textContent = Math.floor(left/60) + ':' + ('0' + left%60).slice(-2);
-  }
+    var left = Math.ceil((ui.restEnd - now)/1000);
+    if (left <= 0){ ui.restEnd = 0; ui.restFin = now + 8000; try { if (navigator.vibrate) navigator.vibrate([250, 120, 250]); } catch(e){} restBar(); }
+    else $('restT').textContent = Math.floor(left/60) + ':' + ('0' + left%60).slice(-2);
+  } else if (ui.restFin && now > ui.restFin){ ui.restFin = 0; restBar(); }
   var e = $('elapsed'); if (e && S.current) e.textContent = elapsedTxt();
 }
-setInterval(tick, 1000);
+setInterval(tick, 500);
 
 /* ---------- progrès ---------- */
 function exoOptions(){
   var seen = {}, out = [];
-  S.sessions.forEach(function(s){ (s.items || []).forEach(function(it){ var k = it.ex + '|' + it.v; if (!seen[k] && EXOS[it.ex]){ seen[k] = 1; out.push(k); } }); });
+  S.sessions.forEach(function(s){ (s.items || []).forEach(function(it){ var k = it.ex + '|' + it.v; if (!seen[k] && cfg(it.ex, it.v)){ seen[k] = 1; out.push(k); } }); });
   return out;
 }
-function chartSvg(hist, unit){
+function chartSvg(hist){
   var pts = hist.map(function(h){ return {t:h.at, y:strengthIndex(h.sets)}; });
   var W = 320, H = 150, L = 34, R = 12, T = 12, B = 22;
   var ys = pts.map(function(p){ return p.y; }), lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys);
@@ -683,7 +822,7 @@ function chartSvg(hist, unit){
     (pts.length > 1 ? '<text x="' + x(pts.length-1).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="end">' + esc(fdate(lastP.t)) + '</text>' : '') + '</svg>';
 }
 function renderProgres(){
-  var el = $('v-progres'), now = Date.now(), ws = weeklySets(S.sessions, now);
+  var el = $('v-progres'), now = Date.now(), ws = weeklySets(S.sessions, now, S.settings.extra);
   var bars = GROUPES.map(function(g){
     var v = ws[g[0]] || 0, pct = Math.min(100, v/g[2]*100), cls = v >= g[2] ? 'ok' : (v > 0 ? 'low' : '');
     return '<div class="bar"><span>' + g[1] + '</span><span class="track"><span class="fill ' + cls + '" style="width:' + pct + '%"></span></span><span class="v">' + v + ' / ' + g[2] + '</span></div>';
@@ -697,15 +836,15 @@ function renderProgres(){
   if (!ui.chartEx || opts.indexOf(ui.chartEx) < 0) ui.chartEx = opts[0] || null;
   var chart = '<p class="small muted">Tes courbes apparaîtront ici après la première séance enregistrée.</p>';
   if (ui.chartEx){
-    var p = ui.chartEx.split('|'), c = cfg(p[0], p[1]), h = histFor(S.sessions, p[0], p[1]);
-    chart = '<select class="in" id="chartSel" aria-label="Exercice">' + opts.map(function(k){ var q = k.split('|'), cc = cfg(q[0], q[1]); return '<option value="' + k + '"' + (k === ui.chartEx ? ' selected' : '') + '>' + esc(cc.nom) + (q[1] === 'h' ? ' (haltères)' : '') + '</option>'; }).join('') + '</select>' +
-      chartSvg(h, c.unit) + '<p class="small muted">Indice de force : charge × (1 + répétitions ÷ 30), meilleure série de chaque séance. Il monte quand tu ajoutes une répétition comme quand tu ajoutes du poids.</p>' +
+    var p = ui.chartEx.split('|'), h = histFor(S.sessions, p[0], p[1]);
+    chart = '<select class="in" id="chartSel" aria-label="Exercice">' + opts.map(function(k){ var q = k.split('|'), cc = cfg(q[0], q[1]); return '<option value="' + esc(k) + '"' + (k === ui.chartEx ? ' selected' : '') + '>' + esc(cc.nom) + (q[1] === 'h' ? ' (haltères)' : '') + '</option>'; }).join('') + '</select>' +
+      chartSvg(h) + '<p class="small muted">Indice de force : charge × (1 + répétitions ÷ 30), meilleure série de chaque séance. Il monte quand tu ajoutes une répétition comme quand tu ajoutes du poids.</p>' +
       '<table class="tbl">' + h.slice(-6).reverse().map(function(x){ return '<tr><td>' + esc(fdate(x.at)) + '</td><td>' + fmt(x.load) + ' kg × ' + x.reps.join(', ') + '</td></tr>'; }).join('') + '</table>';
   }
   var sess = S.sessions.slice().sort(function(a, b){ return b.start - a.start; }).slice(0, 30).map(function(s){
     var n = 0; s.items.forEach(function(it){ n += it.sets.length; });
     return '<details class="sess"><summary><span>Séance ' + esc(s.type) + ' · ' + esc(fdate(s.start)) + '</span><span class="num">' + n + ' séries · ' + Math.max(1, Math.round(((s.end || s.start) - s.start)/60000)) + ' min</span></summary><ul>' +
-      s.items.map(function(it){ var cc = EXOS[it.ex] ? cfg(it.ex, it.v) : {nom:it.ex}; return '<li>' + esc(cc.nom) + ' : ' + it.sets.map(function(x){ return fmt(x.load) + ' × ' + x.reps; }).join(', ') + '</li>'; }).join('') +
+      s.items.map(function(it){ var cc = cfg(it.ex, it.v) || {nom:it.ex}; return '<li>' + esc(cc.nom) + ' : ' + it.sets.map(function(x){ return fmt(x.load) + ' × ' + x.reps; }).join(', ') + '</li>'; }).join('') +
       '</ul><button type="button" class="btn ghost danger small" data-act="delsess" data-id="' + esc(s.id) + '">Supprimer cette séance</button></details>';
   }).join('');
   el.innerHTML =
@@ -733,29 +872,40 @@ function renderNutrition(){
   Array.prototype.forEach.call($('momentSeg').children, function(b){ b.className = b.getAttribute('data-moment') === m ? 'on' : ''; });
   $('timeline').innerHTML = tl.items.map(function(it){
     var s = it[2] === 'Séance';
-    return '<li class="' + (s ? 's' : '') + '"><span class="h">' + it[0] + '<small>' + it[1] + '</small></span><span class="w"><b>' + it[2] + (it[4] ? '<span class="tag">' + it[4] + '</span>' : '') + '</b>' + (s ? '<p>45 minutes, eau à volonté.</p>' : '<p>' + it[3] + '</p>') + '</span></li>';
+    return '<li class="' + (s ? 's' : '') + '"><span class="h">' + it[0] + '<small>' + it[1] + '</small></span><span class="w"><b>' + it[2] + (it[4] ? '<span class="tag">' + it[4] + '</span>' : '') + '</b>' + (s ? '<p>30 à 60 minutes selon le format, eau à volonté.</p>' : '<p>' + it[3] + '</p>') + '</span></li>';
   }).join('');
 }
 
 /* ---------- réglages ---------- */
 function renderReglages(){
-  var st = S.settings, ids = SEANCES.A.exos.concat(SEANCES.B.exos);
+  var st = S.settings, ids = Object.keys(EXOS);
   var exs = ids.map(function(id){
     var m = cfg(id, 'm'), h = cfg(id, 'h');
     return '<div class="exset"><p><b>' + esc(m.nom) + '</b> <span class="small muted">' + esc(m.muscle) + '</span></p>' +
       '<label class="field">Nom de ta machine<input type="text" maxlength="60" data-set="detail" data-ex="' + id + '" id="d-' + id + '" value="' + esc(m.detail) + '"></label>' +
-      '<div class="g"><label class="field">Palier machine, kg<input type="number" inputmode="decimal" step="0.25" min="0.25" max="20" data-set="stepm" data-ex="' + id + '" id="sm-' + id + '" value="' + m.step + '"></label>' +
+      '<div class="g2"><label class="field">Palier machine, kg<input type="number" inputmode="decimal" step="0.25" min="0.25" max="20" data-set="stepm" data-ex="' + id + '" id="sm-' + id + '" value="' + m.step + '"></label>' +
       '<label class="field">Palier haltères, kg<input type="number" inputmode="decimal" step="0.25" min="0.25" max="20" data-set="steph" data-ex="' + id + '" id="sh-' + id + '" value="' + h.step + '"></label></div>' +
       '<p class="small muted">Alternative : ' + esc(h.nom) + '</p></div>';
   }).join('');
-  var syncTxt = {ok:'Tes données sont enregistrées dans ton espace Claude et suivent ton compte d’un appareil à l’autre.', local:'Tes données sont enregistrées sur cet appareil seulement. Garde une copie de temps en temps.', err:'La dernière écriture n’est pas passée. Tes données restent sur cet appareil et repartiront à la prochaine action.', wait:'Connexion en cours.', late:'La connexion tarde. Tes données restent sur cet appareil en attendant.'}[ui.sync || 'local'];
+  var kept = ['A', 'B'].map(function(t){
+    return st.added[t].map(function(id){ var c = cfg(id, 'm'); return c ? '<tr><td>' + esc(c.nom) + ' <span class="muted">· séance ' + t + '</span></td><td><button type="button" class="btn ghost danger small" style="padding:0 6px" data-act="unkeep" data-type="' + t + '" data-id="' + esc(id) + '">Retirer</button></td></tr>' : ''; }).join('');
+  }).join('');
   $('v-reglages').innerHTML =
     '<section class="card"><p class="eyebrow">Toi</p><h2>Réglages</h2>' +
-      '<label class="field">Poids de corps, en kg<input type="number" inputmode="decimal" step="0.1" min="30" max="250" id="setKg" data-set="poids" value="' + (st.poids || '') + '" placeholder="Sert aux repères de l’onglet Nutrition"></label>' +
-      '<div class="g" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="field">Repos, gros exercices (s)<input type="number" inputmode="numeric" step="5" min="30" max="300" id="setRp" data-set="reposPoly" value="' + st.reposPoly + '"></label>' +
-      '<label class="field">Repos, bras et isolation (s)<input type="number" inputmode="numeric" step="5" min="20" max="300" id="setRi" data-set="reposIso" value="' + st.reposIso + '"></label></div></section>' +
+      '<label class="field">Poids de corps, en kg<input type="number" inputmode="decimal" step="0.1" min="30" max="250" id="setKg" data-set="poids" value="' + (st.poids || '') + '" placeholder="Sert aux repères de l’onglet Nutrition"></label></section>' +
+    '<section class="card"><p class="eyebrow">Minuteur</p><h2>Temps de repos</h2>' +
+      '<label class="field">Gros exercices : développés, tirages, presse (secondes)<input type="number" inputmode="numeric" step="5" min="15" max="300" id="setRp" data-set="reposPoly" value="' + st.reposPoly + '"></label>' +
+      '<label class="field">Épaules en isolation, leg curl (secondes)<input type="number" inputmode="numeric" step="5" min="15" max="300" id="setRi" data-set="reposIso" value="' + st.reposIso + '"></label>' +
+      '<label class="field">Bras, en alternant biceps et triceps (secondes)<input type="number" inputmode="numeric" step="5" min="15" max="300" id="setRb" data-set="reposBras" value="' + st.reposBras + '"></label>' +
+      '<p class="small muted">Pendant la séance, les boutons −15 et +15 du minuteur changent le repos en cours et mémorisent le nouveau réglage.</p>' +
+      '<label class="check"><input type="checkbox" id="setSon" data-set="son"' + (st.son ? ' checked' : '') + '><span>Sonnerie et vibration à la fin du repos.</span></label>' +
+      '<button type="button" class="btn" data-act="testson">Tester la sonnerie</button>' +
+      '<p class="small muted">La sonnerie ne passe que si l’écran reste allumé sur l’appli et si le téléphone n’est pas en mode silencieux. La vibration ne fonctionne pas sur iPhone.</p></section>' +
+    '<section class="card"><p class="eyebrow">Programme</p><h2>Exercices ajoutés</h2>' + (kept ? '<table class="tbl">' + kept + '</table>' : '<p class="small muted">Aucun pour l’instant. Pendant une séance, le bouton « Ajouter un exercice » propose le catalogue ou un exercice à toi, avec l’option de le garder pour les séances suivantes.</p>') + '</section>' +
     '<section class="card"><p class="eyebrow">Matériel</p><h2>Machines et paliers</h2><p class="small muted">Le palier est le plus petit ajout de charge possible : 2,5 kg par côté si ta salle n’a pas de disques de 1,25 kg.</p>' + exs + '</section>' +
-    '<section class="card"><p class="eyebrow">Sauvegarde</p><h2>Tes données</h2><p class="small muted">' + syncTxt + '</p>' +
+    '<section class="card"><p class="eyebrow">Sauvegarde</p><h2>Tes données</h2><p class="small muted" id="syncMsg">' + syncTxt() + '</p>' +
+      '<p class="small muted num">' + S.sessions.length + ' séance' + (S.sessions.length > 1 ? 's' : '') + ' dans ce carnet.</p>' +
+      '<button type="button" class="btn" data-act="syncnow">Synchroniser maintenant</button>' +
       '<button type="button" class="btn" data-act="export">Copier toutes mes données</button>' +
       '<label class="field">Restaurer une copie<textarea id="impTxt" rows="3" placeholder="Colle ici le texte copié"></textarea></label>' +
       '<button type="button" class="btn" data-act="import">Restaurer</button><p class="small muted" id="ioMsg"></p></section>';
@@ -765,15 +915,22 @@ function renderReglages(){
 var TABS = ['seance','progres','nutrition','principes','reglages'];
 function showTab(){
   var h = (location.hash || '').replace('#', ''), ref = /^ref\d+$/.test(h), tab = ref ? 'principes' : (TABS.indexOf(h) >= 0 ? h : 'seance');
+  ui.tab = tab;
   TABS.forEach(function(t){ $('v-' + t).hidden = t !== tab; });
   Array.prototype.forEach.call(document.querySelectorAll('nav a'), function(a){ if (a.getAttribute('data-tab') === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  $('rest').hidden = !(ui.restEnd && tab === 'seance');
+  restBar();
   if (tab === 'progres') renderProgres();
   if (tab === 'nutrition') renderNutrition();
   if (tab === 'reglages') renderReglages();
   if (ref){ var e = $(h); if (e && e.scrollIntoView) e.scrollIntoView({block:'center'}); } else $('main').scrollTop = 0;
 }
-function renderAll(){ renderSeance(); renderProgres(); renderNutrition(); renderReglages(); }
+/* soft : ne pas redessiner un formulaire en cours de saisie */
+function renderAll(soft){
+  if (!(soft && ui.addOpen)) renderSeance();
+  renderProgres(); renderNutrition();
+  var a = document.activeElement;
+  if (!(soft && a && $('v-reglages').contains(a))) renderReglages();
+}
 function ask(txt, yes){ $('modalTxt').textContent = txt; ui.modalYes = yes; $('modal').hidden = false; }
 
 /* ---------- actions ---------- */
@@ -781,33 +938,63 @@ document.addEventListener('click', function(ev){
   var b = ev.target.closest('[data-act],[data-moment]'); if (!b) return;
   if (b.hasAttribute('data-moment')){ S.settings.moment = b.getAttribute('data-moment'); saveSettings(); renderNutrition(); return; }
   var act = b.getAttribute('data-act'), i = +b.getAttribute('data-i'), k = +b.getAttribute('data-k'), it = S.current && S.current.items[i];
-  if (act === 'start') startSession(b.getAttribute('data-type'));
+  if (act === 'start'){ ensureAudio(); startSession(b.getAttribute('data-type')); }
   else if (act === 'swap'){ ui.swap = b.getAttribute('data-type'); renderSeance(); }
+  else if (act === 'duree'){ var dd = +b.getAttribute('data-d'); if ([30, 45, 60].indexOf(dd) >= 0){ S.settings.duree = dd; saveSettings(); renderSeance(); } }
   else if (act === 'reps' && it){ var x = it.sets[k]; x.reps = Math.max(1, Math.min(60, x.reps + (+b.getAttribute('data-d')))); saveCurrent(); renderSeance(); }
   else if (act === 'load' && it){ var c = cfg(it.ex, it.v); it.load = Math.max(c.step, round25(it.load + (+b.getAttribute('data-d'))*c.step)); saveCurrent(); renderSeance(); }
   else if (act === 'ok' && it){
     it.sets[k].done = true; it.sets[k].load = it.load;
-    for (var j = k + 1; j < it.sets.length; j++) if (!it.sets[j].done && it.target[j] != null && it.sets[k].reps < it.target[k]) it.sets[j].reps = Math.min(it.sets[j].reps, it.sets[k].reps);
+    for (var j = k + 1; j < it.sets.length; j++) if (!it.sets[j].done && it.sets[k].reps < it.target[k]) it.sets[j].reps = Math.min(it.sets[j].reps, it.sets[k].reps);
     var cc = cfg(it.ex, it.v), allDone = it.sets.every(function(s){ return s.done; });
-    var arms = cc.groupe === 'biceps' || cc.groupe === 'triceps';
-    var lastOfSession = allDone && i === S.current.items.length - 1;
-    if (!lastOfSession) startRest(arms ? Math.round(S.settings.reposIso/2) : (cc.type === 'iso' ? S.settings.reposIso : S.settings.reposPoly));
+    var lastOfSession = allDone && S.current.items.every(function(q){ return q.sets.every(function(s){ return s.done; }); });
+    var kind = isArm(cc) ? 'bras' : (cc.type === 'iso' ? 'iso' : 'poly');
+    if (!lastOfSession) startRest(S.settings[{bras:'reposBras', iso:'reposIso', poly:'reposPoly'}[kind]], kind); else stopRest();
     saveCurrent(); renderSeance();
   }
   else if (act === 'undo' && it){ it.sets[k].done = false; it.feel = null; saveCurrent(); renderSeance(); }
   else if (act === 'feel' && it){ it.feel = b.getAttribute('data-f'); saveCurrent(); renderSeance(); }
-  else if (act === 'variant' && it){
-    var v = b.getAttribute('data-v'); if (v === it.v || it.sets.some(function(s){ return s.done; })) return;
-    S.current.items[i] = buildItem(it.ex, v, S.current.light); S.settings.variants[it.ex] = v; saveSettings(); saveCurrent(); renderSeance();
+  else if (act === 'addset' && it){
+    if (it.sets.length >= 10) return;
+    var ls = it.sets[it.sets.length-1], r = ls ? ls.reps : 10;
+    it.sets.push({reps:r, done:false}); it.target.push(r); it.feel = null; saveCurrent(); renderSeance();
+  }
+  else if (act === 'delset' && it){
+    if (it.sets.length > 1 && !it.sets[it.sets.length-1].done){ it.sets.pop(); it.target.length = Math.min(it.target.length, it.sets.length); saveCurrent(); renderSeance(); }
+  }
+  else if (act === 'rmitem' && it){
+    if (it.sets.some(function(s){ return s.done; })) return;
+    var nm = (cfg(it.ex, it.v) || {nom:'cet exercice'}).nom;
+    ask('Retirer « ' + nm + ' » de la séance d’aujourd’hui ?', function(){ S.current.items.splice(i, 1); saveCurrent(); renderSeance(); });
+  }
+  else if (act === 'addopen'){ ui.addOpen = true; renderSeance(); var ap = $('addPanel'); if (ap && ap.scrollIntoView) ap.scrollIntoView({block:'start'}); }
+  else if (act === 'addclose'){ ui.addOpen = false; renderSeance(); }
+  else if (act === 'addcat'){ var sel = $('addSel'); if (sel && sel.value) addItem(sel.value, $('addKeep').checked); }
+  else if (act === 'addnew'){
+    var nom = String($('newNom').value).trim().slice(0, 40);
+    if (!nom){ $('newNom').focus(); return; }
+    var g = $('newGrp'), st0 = num($('newStart').value), sp0 = num($('newStep').value), nid = 'x' + Date.now().toString(36);
+    S.settings.extra[nid] = {nom:nom, groupe:g.value, muscle:g.options[g.selectedIndex].text, unit:$('newUnit').value, start:(st0 > 0 && st0 <= 400) ? st0 : 10, step:(sp0 >= 0.25 && sp0 <= 20) ? round25(sp0) : 2.5};
+    addItem(nid, $('addKeep').checked);
+  }
+  else if (act === 'unkeep'){ var ty = b.getAttribute('data-type'), xid = b.getAttribute('data-id'); if (S.settings.added[ty]){ S.settings.added[ty] = S.settings.added[ty].filter(function(q){ return q !== xid; }); saveSettings(); renderSeance(); renderReglages(); } }
+  else if (act === 'restadj'){
+    if (!ui.restEnd) return;
+    var dl = +b.getAttribute('data-d'), key = {bras:'reposBras', iso:'reposIso', poly:'reposPoly'}[ui.restKind] || 'reposPoly';
+    S.settings[key] = Math.max(15, Math.min(300, S.settings[key] + dl)); saveSettings();
+    var left = (ui.restEnd - Date.now())/1000 + dl;
+    if (left < 1) stopRest(); else { ui.restEnd = Date.now() + left*1000; scheduleBeep(left); tick(); }
   }
   else if (act === 'skiprest') stopRest();
+  else if (act === 'testson'){ var was = S.settings.son; S.settings.son = true; scheduleBeep(0.1); S.settings.son = was; try { if (navigator.vibrate) navigator.vibrate([250, 120, 250]); } catch(e){} }
+  else if (act === 'syncnow'){ ui.tries = 0; initDb(true); }
   else if (act === 'finish'){
-    var left = 0; S.current.items.forEach(function(q){ q.sets.forEach(function(s){ if (!s.done) left++; }); });
-    if (left) ask('Il reste ' + left + ' série' + (left > 1 ? 's' : '') + ' non validée' + (left > 1 ? 's' : '') + '. Enregistrer la séance telle quelle ?', finishSession); else finishSession();
+    var rest = 0; S.current.items.forEach(function(q){ q.sets.forEach(function(s){ if (!s.done) rest++; }); });
+    if (rest) ask('Il reste ' + rest + ' série' + (rest > 1 ? 's' : '') + ' non validée' + (rest > 1 ? 's' : '') + '. Enregistrer la séance telle quelle ?', finishSession); else finishSession();
   }
-  else if (act === 'abandon') ask('Abandonner cette séance ? Les séries validées ne seront pas enregistrées.', function(){ S.current = null; saveCurrent(); stopRest(); renderSeance(); });
+  else if (act === 'abandon') ask('Abandonner cette séance ? Les séries validées ne seront pas enregistrées.', function(){ S.current = null; ui.addOpen = false; saveCurrent(); stopRest(); renderSeance(); });
   else if (act === 'addw'){
-    var kg = parseFloat(String($('wIn').value).replace(',', '.'));
+    var kg = num($('wIn').value);
     if (!(kg >= 30 && kg <= 250)){ $('wIn').focus(); return; }
     S.weights.list.push({t:Date.now(), kg:Math.round(kg*10)/10}); saveWeights(); renderProgres(); renderNutrition();
   }
@@ -821,7 +1008,7 @@ document.addEventListener('click', function(ev){
     });
   }
   else if (act === 'setkg'){
-    var w = parseFloat(String($('kgIn').value).replace(',', '.'));
+    var w = num($('kgIn').value);
     if (!(w >= 30 && w <= 250)){ $('kgIn').focus(); return; }
     S.settings.poids = Math.round(w*10)/10; saveSettings(); renderNutrition();
   }
@@ -837,6 +1024,7 @@ document.addEventListener('click', function(ev){
     ask('Restaurer cette copie ? Ses ' + d.sessions.length + ' séances seront ajoutées à celles déjà présentes.', function(){
       var m = mergeById(S.sessions, d.sessions.filter(function(s){ return s && s.id && Array.isArray(s.items); }), []);
       S.sessions = m.list;
+      if (d.settings && d.settings.extra){ Object.keys(d.settings.extra).forEach(function(q){ if (!S.settings.extra[q]) S.settings.extra[q] = d.settings.extra[q]; }); saveSettings(); }
       if (d.weights && Array.isArray(d.weights.list) && d.weights.list.length > S.weights.list.length){ S.weights = d.weights; saveWeights(); }
       saveLocal(); S.sessions.forEach(function(s){ put('seances/' + s.id, s); }); renderAll(); $('ioMsg').textContent = 'Copie restaurée.';
     });
@@ -844,13 +1032,12 @@ document.addEventListener('click', function(ev){
 });
 document.addEventListener('change', function(ev){
   var t = ev.target;
-  if (t.id === 'light'){ ui.light = t.checked; renderSeance(); return; }
   if (t.id === 'chartSel'){ ui.chartEx = t.value; renderProgres(); return; }
   var set = t.getAttribute && t.getAttribute('data-set'); if (!set) return;
-  var st = S.settings, val = parseFloat(String(t.value).replace(',', '.'));
+  var st = S.settings, val = num(t.value);
   if (set === 'poids') st.poids = (val >= 30 && val <= 250) ? Math.round(val*10)/10 : null;
-  else if (set === 'reposPoly'){ if (val >= 30 && val <= 300) st.reposPoly = Math.round(val); }
-  else if (set === 'reposIso'){ if (val >= 20 && val <= 300) st.reposIso = Math.round(val); }
+  else if (set === 'son') st.son = !!t.checked;
+  else if (set === 'reposPoly' || set === 'reposIso' || set === 'reposBras'){ if (val >= 15 && val <= 300) st[set] = Math.round(val); }
   else {
     var id = t.getAttribute('data-ex'), c = st.custom[id] || (st.custom[id] = {});
     if (set === 'detail'){ (c.m || (c.m = {})).detail = String(t.value).trim().slice(0, 60); }
@@ -862,7 +1049,7 @@ $('modalNo').addEventListener('click', function(){ $('modal').hidden = true; ui.
 $('modalYes').addEventListener('click', function(){ var f = ui.modalYes; $('modal').hidden = true; ui.modalYes = null; if (f) f(); });
 window.addEventListener('hashchange', showTab);
 
-loadLocal(); setSync('local'); renderAll(); showTab(); initDb();
+loadLocal(); setSync('local'); renderAll(); showTab(); initDb(false);
 })();
 </script>
 </body>
