@@ -75,6 +75,10 @@ nav a[aria-current="page"]{color:var(--accent)}
 .t4 td:not(:first-child){text-align:right;width:21%}
 .moves{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .moves li{border-top:1px solid var(--line)}
+.moves li.grp{border-top:0;padding:14px 0 6px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;display:flex}
+.moves li.grp span{display:flex;justify-content:space-between;width:100%}
+.moves li.grp b{color:var(--ink);font-size:14px;letter-spacing:0;text-transform:none}
+.moves li.grp+li{border-top:1px solid var(--line)}
 .moves summary{cursor:pointer;padding:10px 0;list-style:none;display:flex;gap:10px;align-items:baseline;font-weight:600}
 .moves summary::-webkit-details-marker{display:none}
 .moves summary b{min-width:40px;color:var(--accent)}
@@ -83,6 +87,7 @@ nav a[aria-current="page"]{color:var(--accent)}
 .moves details[open] summary::after{content:"−"}
 .moves details p{font-size:14px;margin:0 0 9px 50px}
 #cround{font-size:44px;line-height:1.1}
+.moves .demo{display:block;width:100%;max-width:210px;height:auto;border-radius:12px;margin:2px 0 10px 50px;background:var(--soft)}
 .loadrow .cl{min-width:72px}
 .plan{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .plan li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);align-items:baseline}
@@ -368,7 +373,7 @@ var SEANCES = {
   C:{titre:'Séance C', sous:'circuit kettlebell', exos:[]}
 };
 /* Séance C : un tour = les 9 mouvements enchaînés avec une seule kettlebell. */
-var CIRCUIT = {tours:5, repos:150, kg:12, pas:4, moves:[
+var CIRCUIT = {tours:5, repos:150, kg:12, kgH:20, pas:4, moves:[
   {n:5, nom:'Rowing buste penché', zone:'Dos',
    txt:'Kettlebell au sol entre les pieds, écartés à la largeur des épaules. Fléchis les genoux, recule les fesses, dos plat, buste penché à 45 degrés. Saisis l’anse à deux mains et tire la kettlebell vers le nombril, coudes le long du corps. Redescends bras tendus sans la reposer.',
    err:'le dos qui s’arrondit, ou le buste qui se redresse à chaque tirage.'},
@@ -394,23 +399,32 @@ var CIRCUIT = {tours:5, repos:150, kg:12, pas:4, moves:[
    txt:'Kettlebell tenue à l’envers par les côtés de l’anse, devant le visage. Fais-lui faire le tour de la tête au ras du crâne : elle passe derrière une oreille, derrière la nuque, puis revient devant. Un tour dans un sens, le suivant dans l’autre, 10 au total.',
    err:'bouger la tête pour laisser passer la kettlebell. La tête reste fixe, le ventre serré.'},
   {n:10, nom:'Pompes', zone:'Pectoraux, triceps',
-   txt:'Kettlebell posée au sol, bien stable. Les deux mains sur l’anse comme dans la vidéo, corps aligné des talons à la tête. Descends la poitrine jusqu’à la kettlebell, coudes près du corps, puis repousse. Si elle bouge ou si tes poignets tirent, pose les mains au sol à la largeur des épaules : le travail reste le même.',
+   txt:'Kettlebell lourde posée au sol, c’est la plus stable. Les deux mains sur l’anse comme dans la vidéo, corps aligné des talons à la tête. Descends la poitrine jusqu’à la kettlebell, coudes près du corps, puis repousse. Si elle bouge ou si tes poignets tirent, pose les mains au sol à la largeur des épaules : le travail reste le même.',
    err:'le bassin qui s’affaisse, les pompes faites à moitié.'}
 ]};
+/* Deux kettlebells : la lourde (H) pour les 4 premiers mouvements, la légère (L) pour les 4 suivants, les pompes sans charge. */
+CIRCUIT.moves.forEach(function(m, i){ m.bell = i < 4 ? 'H' : (i < 8 ? 'L' : null); m.img = 'media/c' + (i + 1) + '.webp'; });
 function circuitHist(sessions){
   return sessions.filter(function(s){ return s.type === 'C' && s.circuit && s.circuit.rounds && s.circuit.rounds.length; })
     .sort(function(a, b){ return a.start - b.start; })
-    .map(function(s){ var c = s.circuit; return {kg:c.kg, planned:c.planned, done:c.rounds.length, rest:c.rest, feel:c.feel || 'bien', rounds:c.rounds, at:s.start}; });
+    .map(function(s){ var c = s.circuit; return {kg:c.kg, kgH:(c.kgH > 0 ? c.kgH : c.kg), planned:c.planned, done:c.rounds.length, rest:c.rest, feel:c.feel || 'bien', rounds:c.rounds, at:s.start}; });
 }
-/* Progression : d'abord finir tous les tours, puis raccourcir le repos jusqu'à 2 min, puis prendre plus lourd. */
+/* Progression : d'abord finir tous les tours, puis raccourcir le repos jusqu'à 2 min, puis alourdir une kettlebell, la lourde et la légère à tour de rôle. */
 function circuitNext(hist, pas){
-  if (!hist || !hist.length) return {kg:CIRCUIT.kg, tours:CIRCUIT.tours, rest:CIRCUIT.repos, change:'start',
-    note:'Première fois : prends une kettlebell avec laquelle tu fais 8 curls propres à deux mains. Les bras sont le maillon faible du circuit, c’est eux qui fixent le poids.'};
-  var l = hist[hist.length-1], tours = Math.max(1, l.planned || CIRCUIT.tours);
-  if (l.done < tours) return {kg:l.kg, tours:tours, rest:l.rest, change:'same', note:'La dernière fois : ' + l.done + ' tour' + (l.done > 1 ? 's' : '') + ' sur ' + tours + '. Même réglage, vise les ' + tours + ' tours.'};
-  if (l.feel === 'dur') return {kg:l.kg, tours:tours, rest:l.rest, change:'same', note:'Tous les tours sont passés, mais c’était dur. Refais la même séance avant de changer quoi que ce soit.'};
-  if (l.rest > 120) return {kg:l.kg, tours:tours, rest:Math.max(120, l.rest - 30), change:'up', note:'Même kettlebell, repos raccourci de 30 secondes.'};
-  return {kg:l.kg + (pas > 0 ? pas : CIRCUIT.pas), tours:tours, rest:180, change:'up', note:'Tu tiens les ' + tours + ' tours avec 2 minutes de repos : kettlebell plus lourde, repos remis à 3 minutes.'};
+  if (!hist || !hist.length) return {kg:CIRCUIT.kg, kgH:CIRCUIT.kgH, tours:CIRCUIT.tours, rest:CIRCUIT.repos, change:'start',
+    note:'Première fois : la légère est celle avec laquelle tu fais 8 curls propres à deux mains, la lourde celle avec laquelle tu fais 8 rowings propres. Avec une seule kettlebell, mets le même poids aux deux.'};
+  var l = hist[hist.length-1], tours = Math.max(1, l.planned || CIRCUIT.tours), H = l.kgH > 0 ? l.kgH : l.kg, p = pas > 0 ? pas : CIRCUIT.pas;
+  if (l.done < tours) return {kg:l.kg, kgH:H, tours:tours, rest:l.rest, change:'same', note:'La dernière fois : ' + l.done + ' tour' + (l.done > 1 ? 's' : '') + ' sur ' + tours + '. Même réglage, vise les ' + tours + ' tours.'};
+  if (l.feel === 'dur') return {kg:l.kg, kgH:H, tours:tours, rest:l.rest, change:'same', note:'Tous les tours sont passés, mais c’était dur. Refais la même séance avant de changer quoi que ce soit.'};
+  if (l.rest > 120) return {kg:l.kg, kgH:H, tours:tours, rest:Math.max(120, l.rest - 30), change:'up', note:'Mêmes kettlebells, repos raccourci de 30 secondes.'};
+  var up = 'H';
+  for (var i = hist.length - 1; i > 0; i--){
+    var a = hist[i-1], b = hist[i], dH = (b.kgH > 0 ? b.kgH : b.kg) - (a.kgH > 0 ? a.kgH : a.kg), dL = b.kg - a.kg;
+    if (dL > 0){ up = 'H'; break; }
+    if (dH > 0){ up = 'L'; break; }
+  }
+  if (up === 'H') return {kg:l.kg, kgH:H + p, tours:tours, rest:180, change:'up', note:'Tu tiens les ' + tours + ' tours avec 2 minutes de repos : la lourde monte, repos remis à 3 minutes.'};
+  return {kg:l.kg + Math.max(2, Math.round(p/2)), kgH:H, tours:tours, rest:180, change:'up', note:'Tu tiens les ' + tours + ' tours avec 2 minutes de repos : au tour de la légère de monter, repos remis à 3 minutes.'};
 }
 function circuitRoundSec(hist){
   var v = []; (hist || []).slice(-3).forEach(function(h){ (h.rounds || []).forEach(function(r){ if (r > 20) v.push(r); }); });
@@ -835,53 +849,59 @@ function finishSession(){
 function mmss(sec){ sec = Math.max(0, Math.round(sec)); return Math.floor(sec/60) + ':' + ('0' + sec%60).slice(-2); }
 function circPlan(){
   var h = circuitHist(S.sessions), p = circuitNext(h, S.settings.kbPas), o = S.settings.circ || {};
-  if (o.kg > 0) p.kg = o.kg; if (o.tours > 0) p.tours = o.tours;
+  if (o.kg > 0) p.kg = o.kg; if (o.kgH > 0) p.kgH = o.kgH; if (o.tours > 0) p.tours = o.tours;
   p.min = circuitMin(p.tours, p.rest, circuitRoundSec(h)); p.last = h.length ? h[h.length-1] : null;
   return p;
 }
-function movesHtml(){
-  return '<ol class="moves">' + CIRCUIT.moves.map(function(m){
-    return '<li><details><summary><b class="num">' + m.n + ' ×</b><span>' + esc(m.nom) + '<br><span class="small muted">' + esc(m.zone) + '</span></span></summary><p>' + esc(m.txt) + '</p><p class="muted">À éviter : ' + esc(m.err) + '</p></details></li>';
-  }).join('') + '</ol>';
+function movesHtml(kgH, kg){
+  var li = function(m){ return '<li><details><summary><b class="num">' + m.n + ' ×</b><span>' + esc(m.nom) + '<br><span class="small muted">' + esc(m.zone) + '</span></span></summary><img class="demo" loading="lazy" decoding="async" width="280" height="518" alt="Démonstration : ' + esc(m.nom) + '" src="' + esc(m.img) + '"><p>' + esc(m.txt) + '</p><p class="muted">À éviter : ' + esc(m.err) + '</p></details></li>'; };
+  var grp = function(bell, titre){ return '<li class="grp"><span>' + titre + '</span></li>' + CIRCUIT.moves.filter(function(m){ return m.bell === bell; }).map(li).join(''); };
+  return '<ol class="moves">' + grp('H', 'Kettlebell lourde <b class="num">' + fmt(kgH) + ' kg</b>') + grp('L', 'Kettlebell légère <b class="num">' + fmt(kg) + ' kg</b>') + grp(null, 'Poids du corps') + '</ol>';
+}
+function kbSteppers(kgH, kg){
+  return '<div class="loadrow"><span class="small muted cl">Lourde</span>' + stepper('ckgh', 0, null, fmt(kgH), 'Poids de la kettlebell lourde') + '<span class="small muted">kg</span></div>' +
+    '<div class="loadrow"><span class="small muted cl">Légère</span>' + stepper('ckg', 0, null, fmt(kg), 'Poids de la kettlebell légère') + '<span class="small muted">kg</span></div>';
 }
 function renderCircuitIdle(typeSeg){
   var p = circPlan();
   return '<section class="card"><p class="eyebrow">Prochaine séance</p><h2>Séance C <span class="muted" style="font-weight:400;font-size:16px">circuit kettlebell</span></h2>' + typeSeg +
     '<p class="small muted num">' + p.tours + ' tours · repos ' + mmss(p.rest) + ' entre les tours · environ ' + p.min + ' min</p>' +
     '<p class="small muted">' + esc(p.note) + '</p>' +
-    '<div class="loadrow"><span class="small muted cl">Kettlebell</span>' + stepper('ckg', 0, null, fmt(p.kg), 'Poids de la kettlebell') + '<span class="small muted">kg</span></div>' +
+    kbSteppers(p.kgH, p.kg) +
     '<div class="loadrow"><span class="small muted cl">Tours</span>' + stepper('ctours', 0, null, p.tours, 'Nombre de tours') + '</div>' +
-    (p.last ? '<p class="small muted num">La dernière fois : ' + p.last.done + ' tour' + (p.last.done > 1 ? 's' : '') + ' à ' + fmt(p.last.kg) + ' kg, repos ' + mmss(p.last.rest) + '.</p>' : '') +
+    (p.last ? '<p class="small muted num">La dernière fois : ' + p.last.done + ' tour' + (p.last.done > 1 ? 's' : '') + ', lourde ' + fmt(p.last.kgH) + ' kg, légère ' + fmt(p.last.kg) + ' kg, repos ' + mmss(p.last.rest) + '.</p>' : '') +
     '<button type="button" class="btn primary" data-act="start" data-type="C">Commencer la séance C</button></section>' +
-    '<section class="card"><p class="eyebrow">Un tour = 9 mouvements enchaînés</p><h2>Les mouvements</h2><p class="small muted">Touche un mouvement pour lire comment le faire. Une seule kettlebell, que tu gardes en main d’un mouvement à l’autre si tu peux. Avant le premier tour, fais-en un à vide ou très léger pour t’échauffer.</p>' + movesHtml() + '</section>' +
+    '<section class="card"><p class="eyebrow">Un tour = 9 mouvements enchaînés</p><h2>Les mouvements</h2><p class="small muted">Touche un mouvement pour lire comment le faire. Tu enchaînes les 4 premiers avec la lourde, tu la poses, tu prends la légère pour les 4 suivants, et tu finis par les pompes. Un seul changement par tour. Avant le premier tour, fais-en un avec la légère seule pour t’échauffer.</p>' + movesHtml(p.kgH, p.kg) +
+    '<p class="small muted">Démonstrations : extraits de la vidéo de Forge Physique relayée par @rexreps, ramenés à vitesse réelle.</p></section>' +
     '<section class="card prose"><p class="eyebrow">À savoir</p><h2>À quoi sert la séance C</h2>' +
-    '<p>C’est un circuit de condition physique. Il fait travailler tout le corps, le souffle et le gainage en 25 minutes avec une seule kettlebell.</p>' +
-    '<p>Pour la masse, il pèse peu. Le poids est fixé par le mouvement le plus faible, le curl ou le halo, donc pectoraux, dos et cuisses restent loin de l’effort qui fait grossir un muscle : finir ses séries à 1 à 3 répétitions de l’échec.<sup><a href="#ref5">5</a></sup> Ses séries ne comptent pas dans le total par muscle de l’onglet Progrès.</p>' +
-    '<p>Garde-la pour les jours sans salle, en déplacement, ou comme séance en plus dans la semaine. Elle ne remplace pas la A ou la B.</p>' +
-    '<p>Le balancé, l’épaulé et le rowing font travailler les ischios et le bas du dos. Commence léger et garde le dos plat : ce sont les trois mouvements où une kettlebell trop lourde se paie.</p></section>';
+    '<p>C’est d’abord un circuit de condition physique : tout le corps, le souffle et le gainage en 25 minutes.</p>' +
+    '<p>Avec deux kettlebells, il devient aussi un vrai travail pour le dos et les bras, à une condition : que la cinquième répétition coûte. Choisis la lourde pour finir tes rowings avec 1 à 3 répétitions de marge, et la légère pour finir tes curls avec la même marge. C’est cet effort de fin de série qui fait grossir un muscle, quelle que soit la charge.<sup><a href="#ref5">5</a></sup><sup><a href="#ref4">4</a></sup></p>' +
+    '<p>Pour les cuisses et les pectoraux, il reste léger : 5 squats gobelet et 10 pompes sont loin de ta limite. Garde donc la C pour les jours sans salle, en déplacement, ou comme séance en plus. Elle ne remplace pas la A ou la B, et ses séries ne comptent pas dans le total par muscle de l’onglet Progrès.</p>' +
+    '<p>Le balancé, l’épaulé et le rowing font travailler les ischios et le bas du dos, et c’est justement avec la lourde que tu les fais. Monte son poids par paliers et garde le dos plat.</p></section>';
 }
 function startCircuit(){
   var p = circPlan();
-  S.current = {id:uid(), type:'C', start:Date.now(), kg:p.kg, planned:p.tours, rest:p.rest, rounds:[], phase:'ready', t0:0, feel:null, items:[]};
+  S.current = {id:uid(), type:'C', start:Date.now(), kg:p.kg, kgH:p.kgH, planned:p.tours, rest:p.rest, rounds:[], phase:'ready', t0:0, feel:null, items:[]};
   ui.swap = null; ui.addOpen = false; saveCurrent(); renderSeance(); $('main').scrollTop = 0;
 }
 function renderCircuit(){
   var s = S.current, done = s.rounds.length, cur = done + 1, over = done >= s.planned, main;
+  if (!(s.kgH > 0)) s.kgH = s.kg;
   var head = '<section class="card"><p class="eyebrow">En cours · circuit kettlebell</p><h2>Séance C</h2><p class="small muted num"><span id="elapsed">' + elapsedTxt() + '</span> · ' + done + ' tour' + (done > 1 ? 's' : '') + ' sur ' + s.planned + ' · repos ' + mmss(s.rest) + '</p>' +
-    '<div class="loadrow"><span class="small muted cl">Kettlebell</span>' + stepper('ckg', 0, null, fmt(s.kg), 'Poids de la kettlebell') + '<span class="small muted">kg</span></div>' +
+    kbSteppers(s.kgH, s.kg) +
     (done ? '<p class="small muted num">Temps par tour : ' + s.rounds.map(mmss).join(' · ') + '</p>' : '') + '</section>';
   if (s.phase === 'work'){
     main = '<section class="card"><p class="eyebrow">Tour ' + cur + ' sur ' + s.planned + '</p><h2 class="num" id="cround">' + mmss((Date.now() - s.t0)/1000) + '</h2>' +
-      '<button type="button" class="btn primary" data-act="cdone">Tour ' + cur + ' terminé</button>' + movesHtml() + '</section>';
+      '<button type="button" class="btn primary" data-act="cdone">Tour ' + cur + ' terminé</button>' + movesHtml(s.kgH, s.kg) + '</section>';
   } else if (!over){
     main = '<section class="card"><p class="eyebrow">' + (done ? 'Repos' : 'Prêt') + '</p><h2>Tour ' + cur + ' sur ' + s.planned + '</h2><p class="small muted">' +
-      (done ? 'Repars quand le minuteur sonne. Pendant le repos, marche et respire, ne t’assieds pas.' : 'Fais d’abord un tour à vide ou très léger pour t’échauffer, puis lance le chrono.') + '</p>' +
-      '<button type="button" class="btn primary" data-act="cstart">Démarrer le tour ' + cur + '</button>' + movesHtml() + '</section>';
+      (done ? 'Repars quand le minuteur sonne. Pendant le repos, marche et respire, ne t’assieds pas.' : 'Fais d’abord un tour avec la légère seule pour t’échauffer, puis lance le chrono.') + '</p>' +
+      '<button type="button" class="btn primary" data-act="cstart">Démarrer le tour ' + cur + '</button>' + movesHtml(s.kgH, s.kg) + '</section>';
   } else {
     var opts = [['facile','Facile','j’en avais encore'],['bien','Bien','juste ce qu’il faut'],['dur','Dur','à la limite']], nxt = '';
     if (s.feel){
-      var h = circuitHist(S.sessions).concat([{kg:s.kg, planned:s.planned, done:done, rest:s.rest, feel:s.feel, rounds:s.rounds}]), np = circuitNext(h, S.settings.kbPas);
-      nxt = '<p class="nextp"><b>La prochaine fois : ' + np.tours + ' tours à ' + fmt(np.kg) + ' kg, repos ' + mmss(np.rest) + '.</b> ' + esc(np.note) + '</p>';
+      var h = circuitHist(S.sessions).concat([{kg:s.kg, kgH:s.kgH, planned:s.planned, done:done, rest:s.rest, feel:s.feel, rounds:s.rounds}]), np = circuitNext(h, S.settings.kbPas);
+      nxt = '<p class="nextp"><b>La prochaine fois : ' + np.tours + ' tours, lourde ' + fmt(np.kgH) + ' kg, légère ' + fmt(np.kg) + ' kg, repos ' + mmss(np.rest) + '.</b> ' + esc(np.note) + '</p>';
     }
     main = '<section class="card"><p class="eyebrow">Circuit terminé</p><h2>' + done + ' tours faits</h2>' +
       '<div class="feel" role="group" aria-label="Ressenti">' + opts.map(function(o){ return '<button type="button" data-act="cfeel" data-f="' + o[0] + '" class="' + (s.feel === o[0] ? 'on' : '') + '"><b>' + o[1] + '</b><span>' + o[2] + '</span></button>'; }).join('') + '</div>' + nxt +
@@ -892,7 +912,7 @@ function renderCircuit(){
 function finishCircuit(){
   var s = S.current; stopRest();
   if (!s.rounds.length){ S.current = null; saveCurrent(); renderSeance(); return; }
-  var rec = {id:s.id, type:'C', start:s.start, end:Date.now(), items:[], circuit:{kg:s.kg, planned:s.planned, rounds:s.rounds.slice(), rest:s.rest, feel:s.feel || 'bien'}};
+  var rec = {id:s.id, type:'C', start:s.start, end:Date.now(), items:[], circuit:{kg:s.kg, kgH:(s.kgH > 0 ? s.kgH : s.kg), planned:s.planned, rounds:s.rounds.slice(), rest:s.rest, feel:s.feel || 'bien'}};
   S.sessions.push(rec); S.current = null;
   if (S.settings.circ){ delete S.settings.circ; saveSettings(); }
   saveSession(rec); saveCurrent(); renderAll(); $('main').scrollTop = 0;
@@ -981,7 +1001,7 @@ function renderProgres(){
       '<table class="tbl">' + h.slice(-6).reverse().map(function(x){ return '<tr><td>' + esc(fdate(x.at)) + '</td><td>' + fmt(x.load) + ' kg × ' + x.reps.join(', ') + '</td></tr>'; }).join('') + '</table>';
   }
   var sess = S.sessions.slice().sort(function(a, b){ return b.start - a.start; }).slice(0, 30).map(function(s){
-    if (s.type === 'C' && s.circuit) return '<details class="sess"><summary><span>Séance C · ' + esc(fdate(s.start)) + '</span><span class="num">' + s.circuit.rounds.length + ' tours · ' + fmt(s.circuit.kg) + ' kg · ' + Math.max(1, Math.round(((s.end || s.start) - s.start)/60000)) + ' min</span></summary><ul><li>Temps par tour : ' + s.circuit.rounds.map(mmss).join(' · ') + '</li><li>Repos entre les tours : ' + mmss(s.circuit.rest) + '</li></ul><button type="button" class="btn ghost danger small" data-act="delsess" data-id="' + esc(s.id) + '">Supprimer cette séance</button></details>';
+    if (s.type === 'C' && s.circuit) return '<details class="sess"><summary><span>Séance C · ' + esc(fdate(s.start)) + '</span><span class="num">' + s.circuit.rounds.length + ' tours · ' + ((s.circuit.kgH > 0 && s.circuit.kgH !== s.circuit.kg) ? fmt(s.circuit.kgH) + ' et ' : '') + fmt(s.circuit.kg) + ' kg · ' + Math.max(1, Math.round(((s.end || s.start) - s.start)/60000)) + ' min</span></summary><ul><li>Temps par tour : ' + s.circuit.rounds.map(mmss).join(' · ') + '</li><li>Repos entre les tours : ' + mmss(s.circuit.rest) + '</li></ul><button type="button" class="btn ghost danger small" data-act="delsess" data-id="' + esc(s.id) + '">Supprimer cette séance</button></details>';
     var n = 0; s.items.forEach(function(it){ n += it.sets.length; });
     return '<details class="sess"><summary><span>Séance ' + esc(s.type) + ' · ' + esc(fdate(s.start)) + '</span><span class="num">' + n + ' séries · ' + Math.max(1, Math.round(((s.end || s.start) - s.start)/60000)) + ' min</span></summary><ul>' +
       s.items.map(function(it){ var cc = cfg(it.ex, it.v) || {nom:it.ex}; return '<li>' + esc(cc.nom) + ' : ' + it.sets.map(function(x){ return fmt(x.load) + ' × ' + x.reps; }).join(', ') + '</li>'; }).join('') +
@@ -1043,7 +1063,7 @@ function renderReglages(){
       '<p class="small muted">La sonnerie ne passe que si l’écran reste allumé sur l’appli et si le téléphone n’est pas en mode silencieux. La vibration ne fonctionne pas sur iPhone.</p></section>' +
     '<section class="card"><p class="eyebrow">Programme</p><h2>Exercices ajoutés</h2>' + (kept ? '<table class="tbl">' + kept + '</table>' : '<p class="small muted">Aucun pour l’instant. Pendant une séance, le bouton « Ajouter un exercice » propose le catalogue ou un exercice à toi, avec l’option de le garder pour les séances suivantes.</p>') + '</section>' +
     '<section class="card"><p class="eyebrow">Matériel</p><h2>Machines et paliers</h2><p class="small muted">Le palier est le plus petit ajout de charge possible : 2,5 kg par côté si ta salle n’a pas de disques de 1,25 kg.</p>' +
-      '<label class="field">Séance C : écart entre deux kettlebells, en kg<input type="number" inputmode="numeric" step="1" min="1" max="12" id="setKb" data-set="kbPas" value="' + st.kbPas + '"></label>' + exs + '</section>' +
+      '<label class="field">Séance C : écart entre deux kettlebells de ta salle, en kg<input type="number" inputmode="numeric" step="1" min="1" max="12" id="setKb" data-set="kbPas" value="' + st.kbPas + '"></label>' + exs + '</section>' +
     '<section class="card"><p class="eyebrow">Sauvegarde</p><h2>Tes données</h2><p class="small muted" id="syncMsg">' + syncTxt() + '</p>' +
       '<p class="small muted num">' + S.sessions.length + ' séance' + (S.sessions.length > 1 ? 's' : '') + ' dans ce carnet.</p>' +
       '<button type="button" class="btn" data-act="syncnow">Synchroniser maintenant</button>' +
@@ -1082,10 +1102,10 @@ document.addEventListener('click', function(ev){
   if (act === 'start'){ ensureAudio(); startSession(b.getAttribute('data-type')); }
   else if (act === 'swap'){ ui.swap = b.getAttribute('data-type'); renderSeance(); }
   else if (act === 'duree'){ var dd = +b.getAttribute('data-d'); if ([30, 45, 60].indexOf(dd) >= 0){ S.settings.duree = dd; saveSettings(); renderSeance(); } }
-  else if (act === 'ckg'){
-    var dk = 2*(+b.getAttribute('data-d'));
-    if (S.current && S.current.type === 'C'){ S.current.kg = Math.max(2, S.current.kg + dk); saveCurrent(); }
-    else { var pk = circPlan(), oc = S.settings.circ || (S.settings.circ = {}); oc.kg = Math.max(2, pk.kg + dk); saveSettings(); }
+  else if (act === 'ckg' || act === 'ckgh'){
+    var dk = 2*(+b.getAttribute('data-d')), fk = act === 'ckgh' ? 'kgH' : 'kg';
+    if (S.current && S.current.type === 'C'){ S.current[fk] = Math.max(2, (S.current[fk] || S.current.kg) + dk); saveCurrent(); }
+    else { var pk = circPlan(), oc = S.settings.circ || (S.settings.circ = {}); oc[fk] = Math.max(2, pk[fk] + dk); saveSettings(); }
     renderSeance();
   }
   else if (act === 'ctours'){ var pt = circPlan(), ot = S.settings.circ || (S.settings.circ = {}); ot.tours = Math.max(1, Math.min(15, pt.tours + (+b.getAttribute('data-d')))); saveSettings(); renderSeance(); }
@@ -1208,6 +1228,8 @@ document.addEventListener('change', function(ev){
 $('modalNo').addEventListener('click', function(){ $('modal').hidden = true; ui.modalYes = null; });
 $('modalYes').addEventListener('click', function(){ var f = ui.modalYes; $('modal').hidden = true; ui.modalYes = null; if (f) f(); });
 window.addEventListener('hashchange', showTab);
+/* une démonstration absente (fichier non copié) s'efface sans laisser de cadre vide */
+document.addEventListener('error', function(ev){ var t = ev.target; if (t && t.classList && t.classList.contains('demo')) t.hidden = true; }, true);
 
 loadLocal(); setSync('local'); renderAll(); showTab(); initDb(false);
 })();
